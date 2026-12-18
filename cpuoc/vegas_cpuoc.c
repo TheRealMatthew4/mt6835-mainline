@@ -12,6 +12,7 @@
  *                                          write: new rate (MHz), bounded by MAX_MHZ
  * /sys/kernel/vegas_cpuoc/{bl,ll}_uv        read/write core rail microvolts
  */
+#include <linux/cpufreq.h>
 #include <linux/delay.h>
 #include <linux/io.h>
 #include <linux/kobject.h>
@@ -22,11 +23,11 @@
 #define APMIXED_BASE	0x1000c000
 #define FIN_MHZ		26
 
-struct pll { const char *name; u32 con1; unsigned int max_mhz, stock_mhz; };
+struct pll { const char *name; u32 con1; unsigned int max_mhz, stock_mhz; int cpu; };
 static const struct pll plls[] = {
-	{ "ll",  0x20c, 2400, 2000 },		/* little A55, stock max 2000 */
-	{ "bl",  0x21c, 3400, 2400 },		/* big A76, stock max 2400 */
-	{ "cci", 0x23c, 1800, 1540 },
+	{ "ll",  0x20c, 2400, 2000, 0 },		/* little A55, stock max 2000 */
+	{ "bl",  0x21c, 3400, 2400, 6 },		/* big A76, stock max 2400 */
+	{ "cci", 0x23c, 1800, 1540, -1 },
 };
 
 static void __iomem *apm;
@@ -151,6 +152,17 @@ static int pll_set(const struct pll *p, unsigned int mhz)
 	 * voltage, and raising the PLL there undervolts the cluster.
 	 */
 	if (mhz > p->stock_mhz && cur + 10 < p->stock_mhz)
+		return -EBUSY;
+	/*
+	 * Never raise the PLL from below MCUPM's top level: the rail is at that
+	 * lower level's voltage (a restore write of "2400" while the governor had
+	 * already dropped the cluster to 700 MHz/550 mV hung the phone, 2026-12-18).
+	 */
+	if (mhz > cur && cur + 10 < p->stock_mhz)
+		return -EBUSY;
+	/* The PLL register alone can mislead (MCUPM divides elsewhere at low levels). */
+	if (mhz > cur && p->cpu >= 0 &&
+	    cpufreq_quick_get(p->cpu) + 10000 < p->stock_mhz * 1000)
 		return -EBUSY;
 	if (safe) {
 		int idx = p - plls;
