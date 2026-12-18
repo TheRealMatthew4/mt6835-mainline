@@ -33,8 +33,12 @@ static int __init e_init(void)
 		     *st = ioremap(SENDST, 4), *rs = ioremap(RECVST, 4);
 	int i;
 
-	if (!mb || !set || !st || !rs)
+	void __iomem *clr = ioremap(CLR, 4);
+
+	if (!mb || !set || !st || !rs || !clr)
 		return -ENOMEM;
+	if (cmd == 11 && (a1 < -30 || a1 > 30))	/* stock /proc/eem/eem_offset range */
+		return -ERANGE;
 	dump("before", mb, st, rs);
 	if (send) {
 		if (readl(st) & BIT(7)) {
@@ -48,11 +52,15 @@ static int __init e_init(void)
 			writel(BIT(7), set);
 			for (i = 0; i < 100 && (readl(st) & BIT(7)); i++)
 				udelay(100);
-			pr_info("eemoff: sent cmd %u (%d,%d,%d), consumed after ~%d00us\n", cmd, a0, a1, a2, i);
+			for (i = 0; i < 200 && !(readl(rs) & BIT(7)); i++)
+				udelay(100);
+			pr_info("eemoff: sent cmd %u (%d,%d,%d), ack after ~%d00us = %d\n", cmd, a0, a1, a2,
+				i, (int)readl(mb + 0x50));
+			writel(BIT(7), clr);	/* consume the ack like mtk_mbox_polling() */
 			dump("after", mb, st, rs);
 		}
 	}
-	iounmap(mb); iounmap(set); iounmap(st); iounmap(rs);
+	iounmap(clr); iounmap(mb); iounmap(set); iounmap(st); iounmap(rs);
 	return -EAGAIN;
 }
 module_init(e_init);

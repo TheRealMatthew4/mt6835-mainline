@@ -1,0 +1,1 @@
+savedcmd_memdump.ko := ld.lld -r -EL  -maarch64elf -z norelro -z noexecstack --build-id=sha1  -T $HOME/mt6835-mainline/build-v619/scripts/module.lds -o memdump.ko memdump.o memdump.mod.o .module-common.o
