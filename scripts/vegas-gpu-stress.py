@@ -42,9 +42,12 @@ def pin(hz):
     wr(DEV + "/min_freq", hz)
 
 def restore():
-    """Back to normal DVFS: lowest..1100 MHz (the boot cap), governor picks."""
+    """Back to normal DVFS at the user's GPU speed mode (vegas-gpu-turbo), else lowest..1100 MHz."""
     avail = sorted(int(x) for x in rd(DEV + "/available_frequencies").split())
     wr(DEV + "/min_freq", avail[0])
+    ctl = "/usr/local/sbin/vegas-gpu-turbo-ctl"
+    if os.path.exists(ctl) and subprocess.run([ctl, "apply"], capture_output=True).returncode == 0:
+        return
     wr(DEV + "/max_freq", 1_100_000_000)
 
 IIO = "/sys/bus/iio/devices/iio:device0"
