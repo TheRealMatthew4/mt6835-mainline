@@ -14,3 +14,9 @@
 12. Bluetooth tethering: use another phone's internet over Bluetooth (PAN client), and try sharing this phone's internet to a laptop (NAP; may need setup).
 13. LE Audio earbuds, if you have any (newer ones only).
 14. Bluetooth keyboard/mouse (BLE keyboards now supported via uhid).
+
+### GPU speed modes (added 2026-12-18)
+15. Quick Settings GPU button: press through GPU Normal -> Turbo (yellow) -> Ultra Turbo (red) -> Battery Saver (green) -> Normal. Check label and colour each time, and that Settings > System > GPU Speed shows the same mode.
+16. Use the phone normally in Turbo and in Ultra Turbo (games, scrolling, video). Any glitch, freeze or "GPU problem detected" notification -> tell Claude (details in /var/log/vegas-gpu-faults.log).
+17. Camera Quick Settings button: Off -> Front -> Rear -> Off (green while on). Needs the camera working first.
+18. (Claude runs) Full GPU soak on build 63+: 30 min at 1500 MHz and 30 min at 1700 MHz (/root/soak.sh). Verify real clock with tm.py before and after (~57 ms @1100, ~44 ms @1500; ~158 ms means stuck at 364 MHz). Also a GPU power-off/on burst test.
