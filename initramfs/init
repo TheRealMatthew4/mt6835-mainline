@@ -1,0 +1,129 @@
+#!/bin/sh
+# Minimal ARM64 BusyBox initramfs /init for MT6835 / Motorola vegas mainline bring-up
+# Brings up USB ConfigFS composite gadget: RNDIS (172.16.42.1, telnetd :23) + ACM (/dev/ttyGS0 shell)
+
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /dev/pts /tmp /run /sys/kernel/config /sys/fs/pstore
+mount -t devpts devpts /dev/pts 2>/dev/null || true
+mount -t configfs none /sys/kernel/config 2>/dev/null || true
+mount -t pstore pstore /sys/fs/pstore 2>/dev/null || true
+
+# Snapshot early boot dmesg and any prior pstore crash logs
+dmesg > /tmp/dmesg-early.log 2>/dev/null || true
+if [ -d /sys/fs/pstore ]; then
+    ls -la /sys/fs/pstore > /tmp/pstore-list.txt 2>/dev/null || true
+fi
+
+# Print banner to kmsg / console if active
+echo "=== MT6835 vegas mainline initramfs started ===" > /dev/kmsg 2>/dev/null || true
+
+setup_usb_gadget() {
+    G=/sys/kernel/config/usb_gadget/vegas
+    [ -d /sys/kernel/config/usb_gadget ] || return 1
+
+    # Wait up to 8s for UDC (11201000.usb mtu3) to register
+    UDC=""
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
+        UDC="$(ls /sys/class/udc 2>/dev/null | head -n 1)"
+        [ -n "$UDC" ] && break
+        sleep 0.5
+    done
+    [ -n "$UDC" ] || return 1
+
+    mkdir -p "$G"
+    echo 0x1d6b > "$G/idVendor"   # Linux Foundation
+    echo 0x0104 > "$G/idProduct"  # Multifunction Composite Gadget
+    echo 0x0100 > "$G/bcdDevice"
+    echo 0x0200 > "$G/bcdUSB"
+    echo 0xEF   > "$G/bDeviceClass"
+    echo 0x02   > "$G/bDeviceSubClass"
+    echo 0x01   > "$G/bDeviceProtocol"
+
+    mkdir -p "$G/strings/0x409"
+    echo "vegas-mt6835-mainline" > "$G/strings/0x409/serialnumber"
+    echo "Motorola"              > "$G/strings/0x409/manufacturer"
+    echo "MT6835 Mainline Debug" > "$G/strings/0x409/product"
+
+    mkdir -p "$G/configs/c.1/strings/0x409"
+    echo "RNDIS+ACM" > "$G/configs/c.1/strings/0x409/configuration"
+    echo 500         > "$G/configs/c.1/MaxPower"
+
+    # OS descriptors for Windows RNDIS compatibility
+    echo 1       > "$G/os_desc/use" 2>/dev/null || true
+    echo 0xcd    > "$G/os_desc/b_vendor_code" 2>/dev/null || true
+    echo MSFT100 > "$G/os_desc/qw_sign" 2>/dev/null || true
+
+    # Function 1: RNDIS Ethernet
+    if mkdir -p "$G/functions/rndis.usb0" 2>/dev/null; then
+        echo "02:68:35:00:00:01" > "$G/functions/rndis.usb0/dev_addr" 2>/dev/null || true
+        echo "02:68:35:00:00:02" > "$G/functions/rndis.usb0/host_addr" 2>/dev/null || true
+        echo RNDIS   > "$G/functions/rndis.usb0/os_desc/interface.rndis/compatible_id" 2>/dev/null || true
+        echo 5162001 > "$G/functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id" 2>/dev/null || true
+        ln -sf "$G/functions/rndis.usb0" "$G/configs/c.1/"
+    fi
+
+    # Function 2: ACM Serial (/dev/ttyGS0 -> host /dev/ttyACM0)
+    if mkdir -p "$G/functions/acm.GS0" 2>/dev/null; then
+        ln -sf "$G/functions/acm.GS0" "$G/configs/c.1/"
+    fi
+
+    ln -sf "$G/configs/c.1" "$G/os_desc/" 2>/dev/null || true
+    echo "$UDC" > "$G/UDC"
+    echo "=== USB gadget bound to UDC: $UDC ===" > /dev/kmsg 2>/dev/null || true
+
+    # Bring up USB network interface + telnetd + udhcpd
+    sleep 1
+    if ip link show usb0 >/dev/null 2>&1; then
+        ip link set lo up 2>/dev/null || true
+        ip addr add 172.16.42.1/24 dev usb0 2>/dev/null || ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up
+        ip link set usb0 up 2>/dev/null || true
+        cat > /tmp/udhcpd.conf << 'DHCP'
+start 172.16.42.10
+end 172.16.42.20
+interface usb0
+lease_file /tmp/udhcpd.leases
+option subnet 255.255.255.0
+DHCP
+        touch /tmp/udhcpd.leases
+        udhcpd /tmp/udhcpd.conf 2>/dev/null || true
+        telnetd -l /bin/sh -b 172.16.42.1:23 2>/dev/null || telnetd -l /bin/sh 2>/dev/null || true
+    fi
+    return 0
+}
+
+setup_usb_gadget || echo "=== USB gadget setup failed (no UDC or configfs) ===" > /dev/kmsg 2>/dev/null || true
+
+# Snapshot post-gadget dmesg
+dmesg > /tmp/dmesg-boot.log 2>/dev/null || true
+
+# Spawn persistent shell on USB ACM (/dev/ttyGS0) if available
+if [ -c /dev/ttyGS0 ]; then
+    (
+        while true; do
+            echo "" > /dev/ttyGS0
+            echo "=== MT6835 vegas mainline v6.19 USB ACM shell (run 'dmesg' or see /tmp/dmesg-boot.log) ===" > /dev/ttyGS0
+            setsid sh -c 'exec sh </dev/ttyGS0 >/dev/ttyGS0 2>&1'
+            sleep 1
+        done
+    ) &
+fi
+
+# Spawn shell on UART0 (/dev/ttyS0) if available
+if [ -c /dev/ttyS0 ]; then
+    (
+        while true; do
+            setsid sh -c 'exec sh </dev/ttyS0 >/dev/ttyS0 2>&1'
+            sleep 1
+        done
+    ) &
+fi
+
+# Keep PID 1 alive and periodically refresh live dmesg
+while true; do
+    dmesg > /tmp/dmesg-live.log 2>/dev/null || true
+    sleep 5
+done

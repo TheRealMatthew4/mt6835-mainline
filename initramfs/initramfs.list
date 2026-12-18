@@ -1,0 +1,6 @@
+dir /dev 755 0 0
+nod /dev/console 600 0 0 c 5 1
+dir /vegasbin 755 0 0
+file /vegasbin/busybox $HOME/mt6835-mainline/initramfs/rootfs/bin/busybox 755 0 0
+file /vegasbin/reboot-bootloader $HOME/vegas-arch-linux/initramfs/reboot-bootloader 755 0 0
+file /init.vegas $HOME/mt6835-mainline/initramfs/init.vegas 755 0 0
