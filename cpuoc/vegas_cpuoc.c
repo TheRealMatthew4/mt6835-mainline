@@ -22,11 +22,11 @@
 #define APMIXED_BASE	0x1000c000
 #define FIN_MHZ		26
 
-struct pll { const char *name; u32 con1; unsigned int max_mhz; };
+struct pll { const char *name; u32 con1; unsigned int max_mhz, stock_mhz; };
 static const struct pll plls[] = {
-	{ "ll",  0x20c, 2400 },		/* little A55, stock max 2000 */
-	{ "bl",  0x21c, 3400 },		/* big A76, stock max 2400 */
-	{ "cci", 0x23c, 1800 },
+	{ "ll",  0x20c, 2400, 2000 },		/* little A55, stock max 2000 */
+	{ "bl",  0x21c, 3400, 2400 },		/* big A76, stock max 2400 */
+	{ "cci", 0x23c, 1800, 1540 },
 };
 
 static void __iomem *apm;
@@ -123,6 +123,12 @@ static int pll_set(const struct pll *p, unsigned int mhz)
 
 	if (mhz < 500 || mhz > p->max_mhz)
 		return -EINVAL;
+	/*
+	 * Only overclock from MCUPM's top level: below it the rail sits at a lower
+	 * voltage, and raising the PLL there undervolts the cluster.
+	 */
+	if (mhz > p->stock_mhz && cur + 10 < p->stock_mhz)
+		return -EBUSY;
 	while (!ret && cur != mhz) {
 		cur = mhz > cur ? min(cur + 50, mhz) : max(cur - 50, mhz);
 		ret = pll_write(p, cur);
