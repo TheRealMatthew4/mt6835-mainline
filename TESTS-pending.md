@@ -39,3 +39,11 @@
     build 64 it left the big cores untouched at 1.1 GHz). Little/CCI shared rail needs
     the CCI devfreq coupling like MT8186. CPU overclock is OFF until then (CPU_OC = {}
     in vegas-gpu-turbo-ctl); Turbo/Ultra overclock the GPU only.
+    2026-12-18 follow-up: (a) with cpufreq-hw unbound (ENABLE=0) MCUPM leaves the
+    clocks alone but its SVS/EEM still rewrites the rails with temperature (big
+    800 -> 787.5 mV above ~48 C, back below ~45 C; little 775 -> 768.75) = table
+    voltage + temperature offset, so any voltage Linux sets gets replaced.
+    (b) Editing the published LUT in CSRAM (+0x130 big top entry to 850 mV) has no
+    effect: MCUPM uses a private table. No SVS control exists in stock Android
+    either. Remaining routes: reverse-engineer the MCUPM IPI protocol (closed), or
+    touch the PMIC's DVS control (risky). Parked.
