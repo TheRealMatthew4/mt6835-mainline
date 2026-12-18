@@ -1,1 +1,1 @@
-obj-m := vegas_cpuoc.o
+obj-m := vegas_cpuoc.o csramdump.o
