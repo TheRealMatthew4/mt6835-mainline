@@ -226,6 +226,17 @@
 		};
 	};
 
+	/* I2S3 to the speaker amps: BCK, LRCK, DO (vendor aud_gpio_i2s3_on) */
+	aud_i2s3_pins: aud-i2s3-pins {
+		pins-i2s {
+			pinmux = <PINMUX_GPIO44__FUNC_I2S3_BCK>,
+				 <PINMUX_GPIO45__FUNC_I2S3_LRCK>,
+				 <PINMUX_GPIO46__FUNC_I2S3_DO>;
+			input-schmitt-enable;
+			bias-disable;
+		};
+	};
+
 	i2c6_pins: i2c6-pins {
 		pins-bus {
 			pinmux = <PINMUX_GPIO139__FUNC_SCL6>,
@@ -820,6 +831,27 @@
 		reg = <0x36>;
 		hwen-gpios = <&pio 151 GPIO_ACTIVE_HIGH>;
 	};
+
+	/* Speaker smart amps: AW88394 (chip id 0x2049, AW88395 driver), stock aw883xx_acf.bin */
+	spk_amp_l: audio-codec@34 {
+		compatible = "awinic,aw88395";
+		reg = <0x34>;
+		#sound-dai-cells = <0>;
+		reset-gpios = <&pio 170 GPIO_ACTIVE_HIGH>;
+		awinic,audio-channel = <0>;
+		awinic,sync-flag;
+		sound-name-prefix = "Left";
+	};
+
+	spk_amp_r: audio-codec@35 {
+		compatible = "awinic,aw88395";
+		reg = <0x35>;
+		#sound-dai-cells = <0>;
+		reset-gpios = <&pio 92 GPIO_ACTIVE_HIGH>;
+		awinic,audio-channel = <1>;
+		awinic,sync-flag;
+		sound-name-prefix = "Right";
+	};
 };
 
 &i2c7 {
@@ -941,3 +973,20 @@
  *		boost-sram-supply = <&mt6377_vsram_proc1_reg>;
  *	};
  */
+
+&afe {
+	pinctrl-names = "default";
+	pinctrl-0 = <&aud_i2s3_pins>;
+	status = "okay";
+};
+
+/ {
+	sound {
+		compatible = "motorola,vegas-sound";
+		mediatek,platform = <&afe>;
+
+		speaker-codecs {
+			sound-dai = <&spk_amp_l>, <&spk_amp_r>;
+		};
+	};
+};
