@@ -1167,6 +1167,13 @@
 					hysteresis = <2000>;
 					type = "hot";
 				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
 			};
 		};
 
@@ -1180,6 +1187,13 @@
 					temperature = <105000>;
 					hysteresis = <2000>;
 					type = "hot";
+				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
 				};
 			};
 		};
@@ -1195,6 +1209,13 @@
 					hysteresis = <2000>;
 					type = "hot";
 				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
 			};
 		};
 
@@ -1208,6 +1229,13 @@
 					temperature = <105000>;
 					hysteresis = <2000>;
 					type = "hot";
+				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
 				};
 			};
 		};
@@ -1223,6 +1251,13 @@
 					hysteresis = <2000>;
 					type = "hot";
 				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
 			};
 		};
 
@@ -1236,6 +1271,13 @@
 					temperature = <105000>;
 					hysteresis = <2000>;
 					type = "hot";
+				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
 				};
 			};
 		};
@@ -1251,6 +1293,13 @@
 					hysteresis = <2000>;
 					type = "hot";
 				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
 			};
 		};
 
@@ -1264,6 +1313,13 @@
 					temperature = <105000>;
 					hysteresis = <2000>;
 					type = "hot";
+				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
 				};
 			};
 		};
@@ -1284,6 +1340,13 @@
 					temperature = <105000>;
 					hysteresis = <2000>;
 					type = "hot";
+				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
 				};
 			};
 
@@ -1312,6 +1375,13 @@
 					hysteresis = <2000>;
 					type = "hot";
 				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
 			};
 
 			cooling-maps {
@@ -1333,6 +1403,13 @@
 					hysteresis = <2000>;
 					type = "hot";
 				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
 			};
 		};
 
@@ -1346,6 +1423,13 @@
 					temperature = <105000>;
 					hysteresis = <2000>;
 					type = "hot";
+				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
 				};
 			};
 		};
@@ -1361,6 +1445,13 @@
 					hysteresis = <2000>;
 					type = "hot";
 				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
 			};
 		};
 
@@ -1374,6 +1465,13 @@
 					temperature = <105000>;
 					hysteresis = <2000>;
 					type = "hot";
+				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
 				};
 			};
 		};
@@ -1389,6 +1487,13 @@
 					hysteresis = <2000>;
 					type = "hot";
 				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
 			};
 		};
 
@@ -1402,6 +1507,13 @@
 					temperature = <105000>;
 					hysteresis = <2000>;
 					type = "hot";
+				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
 				};
 			};
 		};
@@ -1417,6 +1529,13 @@
 					hysteresis = <2000>;
 					type = "hot";
 				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
+				};
 			};
 		};
 
@@ -1430,6 +1549,13 @@
 					temperature = <105000>;
 					hysteresis = <2000>;
 					type = "hot";
+				};
+
+				trip-critical {
+					/* Same as the vendor's soc_max_crit (113.5 C): orderly power-off */
+					temperature = <113500>;
+					hysteresis = <2000>;
+					type = "critical";
 				};
 			};
 		};
