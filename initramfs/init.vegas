@@ -1,0 +1,130 @@
+#!/vegasbin/busybox sh
+# Standalone ARM64 BusyBox initramfs /init.vegas for MT6835 / Motorola vegas mainline v6.19
+# Brings up USB ConfigFS CDC-NCM (172.16.42.1, telnetd :23) + ACM (/dev/ttyGS0 shell).
+
+/vegasbin/busybox mkdir -p /proc /sys /dev /dev/pts /tmp /run /mnt
+/vegasbin/busybox --install -s /vegasbin
+export PATH=/vegasbin:/bin:/sbin:/usr/bin:/usr/sbin
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /dev/pts /sys/kernel/config /sys/fs/pstore
+mount -t devpts devpts /dev/pts 2>/dev/null || true
+mount -t configfs none /sys/kernel/config 2>/dev/null || true
+mount -t pstore pstore /sys/fs/pstore 2>/dev/null || true
+
+dmesg > /tmp/dmesg-early.log 2>/dev/null || true
+
+log_msg() {
+    echo "$*" > /dev/kmsg 2>/dev/null || true
+    [ -w /dev/tty0 ] && echo "$*" > /dev/tty0 2>/dev/null || true
+}
+
+log_msg "=========================================="
+log_msg "MT6835 VEGAS MAINLINE v6.19 INITRAMFS UP!"
+log_msg "$(uname -a)"
+log_msg "=========================================="
+
+# Try switch_root into Arch Linux ARM on microSD (/dev/mmcblk0p1)
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    [ -b /dev/mmcblk0p1 ] && break
+    sleep 0.5
+done
+
+if [ -b /dev/mmcblk0p1 ]; then
+    mkdir -p /newroot
+    if mount -t ext4 -o ro /dev/mmcblk0p1 /newroot 2>/dev/null; then
+        if [ -x /newroot/sbin/init ] && [ ! -e /newroot/etc/vegas-no-mainline ]; then
+            log_msg "=== switch_root -> /dev/mmcblk0p1 (/sbin/init) ==="
+            umount /sys/fs/pstore 2>/dev/null || true
+            umount /sys/kernel/config 2>/dev/null || true
+            umount /dev/pts 2>/dev/null || true
+            umount /dev 2>/dev/null || true
+            umount /sys 2>/dev/null || true
+            umount /proc 2>/dev/null || true
+            exec /vegasbin/busybox switch_root /newroot /sbin/init
+        fi
+        umount /newroot 2>/dev/null || true
+    fi
+fi
+
+setup_usb_gadget() {
+    G=/sys/kernel/config/usb_gadget/vegas
+    [ -d /sys/kernel/config/usb_gadget ] || return 1
+
+    UDC=""
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+        UDC="$(ls /sys/class/udc 2>/dev/null | head -n 1)"
+        [ -n "$UDC" ] && break
+        sleep 0.5
+    done
+    [ -n "$UDC" ] || return 1
+
+    mkdir -p "$G"
+    echo 0x1d6b > "$G/idVendor"
+    echo 0x0104 > "$G/idProduct"
+    echo 0x0100 > "$G/bcdDevice"
+    echo 0x0200 > "$G/bcdUSB"
+
+    mkdir -p "$G/strings/0x409"
+    echo "vegas-mt6835-mainline" > "$G/strings/0x409/serialnumber"
+    echo "Motorola"              > "$G/strings/0x409/manufacturer"
+    echo "MT6835 Mainline Debug" > "$G/strings/0x409/product"
+
+    mkdir -p "$G/configs/c.1/strings/0x409"
+    echo "NCM+ACM" > "$G/configs/c.1/strings/0x409/configuration"
+    echo 500       > "$G/configs/c.1/MaxPower"
+
+    if mkdir -p "$G/functions/ncm.usb0" 2>/dev/null; then
+        echo "02:68:35:00:00:01" > "$G/functions/ncm.usb0/dev_addr" 2>/dev/null || true
+        echo "02:68:35:00:00:02" > "$G/functions/ncm.usb0/host_addr" 2>/dev/null || true
+        ln -sf "$G/functions/ncm.usb0" "$G/configs/c.1/"
+    fi
+
+    if mkdir -p "$G/functions/acm.GS0" 2>/dev/null; then
+        ln -sf "$G/functions/acm.GS0" "$G/configs/c.1/"
+    fi
+
+    echo "$UDC" > "$G/UDC"
+    log_msg "=== USB gadget bound to UDC: $UDC ==="
+
+    sleep 1
+    if ip link show usb0 >/dev/null 2>&1; then
+        ip link set lo up 2>/dev/null || true
+        ip addr add 172.16.42.1/24 dev usb0 2>/dev/null || ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up
+        ip link set usb0 up 2>/dev/null || true
+        cat > /tmp/udhcpd.conf << 'DHCP'
+start 172.16.42.10
+end 172.16.42.20
+interface usb0
+lease_file /tmp/udhcpd.leases
+option subnet 255.255.255.0
+DHCP
+        touch /tmp/udhcpd.leases
+        udhcpd /tmp/udhcpd.conf 2>/dev/null || true
+        telnetd -l /vegasbin/sh -b 172.16.42.1:23 2>/dev/null || telnetd -l /vegasbin/sh 2>/dev/null || true
+        log_msg "=== NCM usb0 UP: 172.16.42.1 (telnetd :23) ==="
+    fi
+    return 0
+}
+
+setup_usb_gadget || log_msg "=== USB gadget setup failed ==="
+
+dmesg > /tmp/dmesg-boot.log 2>/dev/null || true
+
+if [ -c /dev/ttyGS0 ]; then
+    (
+        while true; do
+            echo "" > /dev/ttyGS0
+            echo "=== MT6835 vegas mainline v6.19 USB ACM shell ===" > /dev/ttyGS0
+            setsid /vegasbin/sh -c 'exec /vegasbin/sh </dev/ttyGS0 >/dev/ttyGS0 2>&1'
+            sleep 1
+        done
+    ) &
+fi
+
+while true; do
+    dmesg > /tmp/dmesg-live.log 2>/dev/null || true
+    sleep 5
+done

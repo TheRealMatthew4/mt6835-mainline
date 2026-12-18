@@ -1,0 +1,19 @@
+# kernel tree, build output and third-party/vendor material live elsewhere or are regenerable
+/linux/
+/build/
+/build-v619/
+/ref-5.15-moto/
+/reference-5.15/
+/gpl-reference/
+/extracted/
+/firmware/
+/connectivity/
+/logs/
+/live_capture_*/
+# own git repos
+/wifi-port/
+/battery-port/
+*.o
+*.ko
+*.img
+*.cpio*
