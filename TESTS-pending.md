@@ -52,3 +52,8 @@
     each; 8 mode switches under full load clean. 3000 needs ~900 mV loaded (+19, 919 mV
     idle) = above the 900 mV ceiling; not enabled. Kernel-driven boost (no pinning) still
     open for later.
+
+## Later list (features, not tests)
+- Off-mode charging screen: when the phone is powered off with a charger plugged in, the
+  bootloader boots Linux (no Android "charger" mode). Show a battery/charging screen
+  instead of a full boot (found 2026-12-18 during the 113.5 C critical-shutdown test).
