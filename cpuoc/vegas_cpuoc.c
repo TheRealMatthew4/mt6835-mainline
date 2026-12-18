@@ -30,6 +30,29 @@ static const struct pll plls[] = {
 };
 
 static void __iomem *apm;
+static void __iomem *mcu;		/* mcusys 0x0c53a000: CPU clock muxes (as MT8186) */
+#define MCUSYS_BASE	0x0c53a000
+static const u32 mux_off[] = { 0x2a0, 0x2a4, 0x2e0 };	/* ll, bl, bus(cci) */
+#define MUX_SHIFT	9		/* bits 10:9: 0 clk26m, 1 own PLL, 2 MAINPLL (2184 MHz), 3 univpll_d2 */
+#define MUX_PLL		1
+#define MUX_MAINPLL	2
+
+/*
+ * safe=1: glitch-free retune. The cluster runs from MAINPLL while its PLL relocks,
+ * the way mainline mediatek-cpufreq uses its "intermediate" clock. Re-programming a
+ * PLL the CPU is running from crashed the phone under load. Only used at or above
+ * the factory top level, where the rail is high enough for 2184 MHz.
+ */
+static int safe = 1;
+module_param(safe, int, 0644);
+
+static void mux_sel(int idx, u32 sel)
+{
+	u32 v = readl(mcu + mux_off[idx]);
+
+	writel((v & ~(3U << MUX_SHIFT)) | (sel << MUX_SHIFT), mcu + mux_off[idx]);
+	udelay(5);
+}
 
 struct rail { const char *name, *core, *sram; unsigned int max_uv; struct regulator *c, *s; };
 static struct rail rails[] = {
@@ -129,6 +152,15 @@ static int pll_set(const struct pll *p, unsigned int mhz)
 	 */
 	if (mhz > p->stock_mhz && cur + 10 < p->stock_mhz)
 		return -EBUSY;
+	if (safe) {
+		int idx = p - plls;
+
+		mux_sel(idx, MUX_MAINPLL);
+		ret = pll_write(p, mhz);
+		udelay(50);			/* PLL lock */
+		mux_sel(idx, MUX_PLL);
+		return ret;
+	}
 	while (!ret && cur != mhz) {
 		cur = mhz > cur ? min(cur + 50, mhz) : max(cur - 50, mhz);
 		ret = pll_write(p, cur);
@@ -169,9 +201,15 @@ static ssize_t mhz_store(struct kobject *k, struct kobj_attribute *a, const char
 static struct kobj_attribute a_ll = __ATTR(ll_mhz, 0644, mhz_show, mhz_store);
 static struct kobj_attribute a_bl = __ATTR(bl_mhz, 0644, mhz_show, mhz_store);
 static struct kobj_attribute a_cci = __ATTR(cci_mhz, 0644, mhz_show, mhz_store);
+static ssize_t mux_show(struct kobject *k, struct kobj_attribute *a, char *buf)
+{
+	return sysfs_emit(buf, "ll=0x%08x bl=0x%08x bus=0x%08x\n",
+			  readl(mcu + mux_off[0]), readl(mcu + mux_off[1]), readl(mcu + mux_off[2]));
+}
+static struct kobj_attribute a_mux = __ATTR(mux, 0444, mux_show, NULL);
 static struct kobj_attribute a_bluv = __ATTR(bl_uv, 0644, uv_show, uv_store);
 static struct kobj_attribute a_lluv = __ATTR(ll_uv, 0644, uv_show, uv_store);
-static struct attribute *attrs[] = { &a_ll.attr, &a_bl.attr, &a_cci.attr, &a_bluv.attr, &a_lluv.attr, NULL };
+static struct attribute *attrs[] = { &a_ll.attr, &a_bl.attr, &a_cci.attr, &a_bluv.attr, &a_lluv.attr, &a_mux.attr, NULL };
 static const struct attribute_group grp = { .attrs = attrs };
 
 static int __init cpuoc_init(void)
@@ -189,14 +227,21 @@ static int __init cpuoc_init(void)
 	apm = ioremap(APMIXED_BASE, 0x1000);
 	if (!apm)
 		return -ENOMEM;
+	mcu = ioremap(MCUSYS_BASE, 0x1000);
+	if (!mcu) {
+		iounmap(apm);
+		return -ENOMEM;
+	}
 	kobj = kobject_create_and_add("vegas_cpuoc", kernel_kobj);
 	if (!kobj) {
+		iounmap(mcu);
 		iounmap(apm);
 		return -ENOMEM;
 	}
 	ret = sysfs_create_group(kobj, &grp);
 	if (ret) {
 		kobject_put(kobj);
+		iounmap(mcu);
 		iounmap(apm);
 	}
 	return ret;
@@ -211,6 +256,8 @@ static void __exit cpuoc_exit(void)
 		regulator_put(rails[i].s);
 	}
 	kobject_put(kobj);
+	if (mcu)
+		iounmap(mcu);
 	iounmap(apm);
 }
 

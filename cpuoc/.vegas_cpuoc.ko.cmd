@@ -1,0 +1,1 @@
+savedcmd_vegas_cpuoc.ko := ld.lld -r -EL  -maarch64elf -z norelro -z noexecstack --build-id=sha1  -T $HOME/mt6835-mainline/build-v619/scripts/module.lds -o vegas_cpuoc.ko vegas_cpuoc.o vegas_cpuoc.mod.o .module-common.o
