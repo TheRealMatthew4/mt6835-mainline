@@ -883,6 +883,17 @@
 		awinic,sync-flag;
 		sound-name-prefix = "Right";
 	};
+
+	/* Earpiece smart amp: AW88166 (chip id 0x2066), tuning section 2 (Bypass/Hac/Music) */
+	earpiece_amp: audio-codec@37 {
+		compatible = "awinic,aw88166";
+		reg = <0x37>;
+		#sound-dai-cells = <0>;
+		reset-gpios = <&pio 52 GPIO_ACTIVE_LOW>;	/* aw88166 driver: 0 = run */
+		awinic,audio-channel = <2>;
+		awinic,sync-flag;
+		sound-name-prefix = "Earpiece";
+	};
 };
 
 &i2c7 {
@@ -1017,7 +1028,7 @@
 		mediatek,platform = <&afe>;
 
 		speaker-codecs {
-			sound-dai = <&spk_amp_l>, <&spk_amp_r>;
+			sound-dai = <&spk_amp_l>, <&spk_amp_r>, <&earpiece_amp>;
 		};
 
 		audio-codec {
