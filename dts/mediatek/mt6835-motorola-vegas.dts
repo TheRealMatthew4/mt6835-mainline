@@ -237,6 +237,19 @@
 		};
 	};
 
+	/* MTKAIF link to the MT6377 codec (vendor aud_*_mosi_on / aud_dat_miso*_on) */
+	aud_mtkaif_pins: aud-mtkaif-pins {
+		pins-mtkaif {
+			pinmux = <PINMUX_GPIO161__FUNC_AUD_CLK_MOSI>,
+				 <PINMUX_GPIO163__FUNC_AUD_DAT_MOSI0>,
+				 <PINMUX_GPIO164__FUNC_AUD_DAT_MOSI1>,
+				 <PINMUX_GPIO168__FUNC_AUD_DAT_MISO0>,
+				 <PINMUX_GPIO169__FUNC_AUD_DAT_MISO1>;
+			input-schmitt-enable;
+			bias-disable;
+		};
+	};
+
 	i2c6_pins: i2c6-pins {
 		pins-bus {
 			pinmux = <PINMUX_GPIO139__FUNC_SCL6>,
@@ -482,6 +495,15 @@
 				regulator-allow-set-load;
 			};
 
+			/* analog audio supply of the MT6377 codec (vendor: 2.7-2.9 V, always on) */
+			mt6377_vaud28_reg: vaud28 {
+				regulator-compatible = "VAUD28";
+				regulator-name = "mt6377_vaud28";
+				regulator-min-microvolt = <2700000>;
+				regulator-max-microvolt = <2900000>;
+				regulator-always-on;
+			};
+
 			mt6377_vmch_eint_high_reg: vmch-eint-high {
 				regulator-compatible = "VMCH_EINT_HIGH";
 				regulator-name = "mt6377_vmch_eint_high";
@@ -578,6 +600,15 @@
 				regulator-enable-ramp-delay = <200>;
 				regulator-allow-set-load;
 			};
+		};
+
+		/* analog audio: mics, earpiece, headset (vendor mt6377codec) */
+		mt6377_codec: mt6377codec {
+			compatible = "mediatek,mt6377-sound";
+			mediatek,dmic-mode = <0>;
+			mediatek,mic-type = <1 1 1>;	/* ACC (AC-coupled) like stock */
+			reg-vaud28-supply = <&mt6377_vaud28_reg>;
+			#sound-dai-cells = <1>;
 		};
 
 		/* Supplies for the on-SoC Wi-Fi/BT (CONNSYS) and its MT6631 A-die */
@@ -976,7 +1007,7 @@
 
 &afe {
 	pinctrl-names = "default";
-	pinctrl-0 = <&aud_i2s3_pins>;
+	pinctrl-0 = <&aud_i2s3_pins>, <&aud_mtkaif_pins>;
 	status = "okay";
 };
 
@@ -987,6 +1018,10 @@
 
 		speaker-codecs {
 			sound-dai = <&spk_amp_l>, <&spk_amp_r>;
+		};
+
+		audio-codec {
+			sound-dai = <&mt6377_codec 0>;
 		};
 	};
 };
