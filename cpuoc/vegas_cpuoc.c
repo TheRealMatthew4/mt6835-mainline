@@ -43,7 +43,7 @@ static const u32 mux_off[] = { 0x2a0, 0x2a4, 0x2e0 };	/* ll, bl, bus(cci) */
  * PLL the CPU is running from crashed the phone under load. Only used at or above
  * the factory top level, where the rail is high enough for 2184 MHz.
  */
-static int safe = 1;
+static int safe;	/* default 0: direct 50 MHz steps, the most-tested path */
 module_param(safe, int, 0644);
 
 static void mux_sel(int idx, u32 sel)

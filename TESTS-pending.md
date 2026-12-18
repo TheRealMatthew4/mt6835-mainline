@@ -30,4 +30,12 @@
     hang is visible in /sys/fs/pstore/console-ramoops-0). Leading suspect: MCUPM uses
     the same mux/PLL for its own transitions. Ideas: FHCTL hopping instead of mux,
     hold MCUPM off the big cluster entirely, compare with vendor cpuhvfs sequence.
-    Until then Turbo/Ultra pin the big cores at the overclock (option 1).
+    Option 1 (pin the big cores at the overclock from userspace) ALSO failed: under
+    all-core load MCUPM rewrote the big rail to its own value (850 -> 787.5 mV at
+    2.7 GHz) and the phone hung. So MCUPM must be kept off the big rail for ANY CPU
+    overclock. Next idea: give Linux full CPU DVFS (mainline mediatek-cpufreq with
+    our own OPP table, clk-mt6835-mcu mux driver, cpufreq-hw REG_FREQ_ENABLE=0 so MCUPM
+    stops), checking first that MCUPM really leaves the rails alone then (before
+    build 64 it left the big cores untouched at 1.1 GHz). Little/CCI shared rail needs
+    the CCI devfreq coupling like MT8186. CPU overclock is OFF until then (CPU_OC = {}
+    in vegas-gpu-turbo-ctl); Turbo/Ultra overclock the GPU only.
