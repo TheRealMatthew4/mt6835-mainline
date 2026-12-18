@@ -20,3 +20,14 @@
 16. Use the phone normally in Turbo and in Ultra Turbo (games, scrolling, video). Any glitch, freeze or "GPU problem detected" notification -> tell Claude (details in /var/log/vegas-gpu-faults.log).
 17. Camera Quick Settings button: Off -> Front -> Rear -> Off (green while on). Needs the camera working first.
 18. (Claude runs) Full GPU soak on build 63+: 30 min at 1500 MHz and 30 min at 1700 MHz (/root/soak.sh). Verify real clock with tm.py before and after (~57 ms @1100, ~44 ms @1500; ~158 ms means stuck at 364 MHz). Also a GPU power-off/on burst test.
+
+## Come back later: in-kernel CPU boost (option 3) — user asked to revisit
+19. **Kernel-driven big-core boost** (schedutil picks 2500-3000 MHz itself, no pinning).
+    Code is committed but switched off: `linux/drivers/cpufreq/mediatek-cpufreq-hw.c`
+    (commit 69da249dc), DT properties removed from the vegas DTS until it is stable.
+    Status 2026-12-18: works for seconds at a time, then hangs at the mcusys mux switch
+    back to ARMPLL_BL during schedutil transitions (trace with boost_trace=1; the
+    hang is visible in /sys/fs/pstore/console-ramoops-0). Leading suspect: MCUPM uses
+    the same mux/PLL for its own transitions. Ideas: FHCTL hopping instead of mux,
+    hold MCUPM off the big cluster entirely, compare with vendor cpuhvfs sequence.
+    Until then Turbo/Ultra pin the big cores at the overclock (option 1).
