@@ -20,3 +20,12 @@ Mismatches found:
 - CAMSV2 regs: ours unprogrammed vs stock in ~40 regs (0x000, 0x014, 0x018, 0x030, 0x038, 0x03c, 0x048..0x05c, 0x138/13c, 0x160..0x1ac, 0x2d0, 0x400, 0x418, 0x430..0x444, 0xa00); a full stock replay (tools/replay2.py, IMGO base kept) also tried.
 Result after all fixes + capture retry: CAMSV2 irq 0x01c=0, FBC a04/a08/a0c=0, VF 0x134=1. FRAMES STILL DO NOT FLOW into CAMSV2. Not fixed.
 Untried: cam-mux 0x410 enable mask = 0xe005 and 0x428 bit 8; check CAM_MUX2 ERR=0xfb01c0 (non-zero error bits, size/overrun) and IRQ=0x2 in seninf debug; confirm CAMSV2 TG is fed by cam mux 2 (CAMSV TG source select, regs 0x0..0x3c are the prime suspect since stock 0x000/0x03c=0x00042e2b and we leave 0).
+
+# TG state steps (2026-12-19, ~1:40 PM) [tools/tgsteps.py]
+TG_INTER_ST = CAMSV2 0x16c (state = bits 13:8, stock reads 2), TG_FRMSIZE read from 0x168 (stock 0x03e002f9), mux ERR = SENINF 0x52c (cam mux 2).
+- Before: muxERR 0x05e600b8, 0x410=0xffff, 0x428=0x2b0003.
+- Step 1 baseline (with camsys 0x350.., subcomm 0x100/0x444, larb13 MMU bits already set by fixrun.py): FRAMES NOW REACH CAMSV2. TG_INTER_ST=0x0b0b0403 (state 4, not 2), FRMSIZE=0x0cc00991 (3264 x 2449, so the TG sees the full frame), irq 0x01c=0x24f. FBC a04/a08/a0c = 0 (no DMA frame completes), muxERR unchanged.
+- Step 2 (0x000/0x03c=0x00042e2b): no change at all.
+- Step 3 (0x410=0xe005, 0x428|=0x100): made it worse: state 1, FRMSIZE 0, irq 0, muxERR 0x05e602fc. Reverted by re-running seninf setup.
+- Stop condition (state 2 or counters move) was NOT met in step 1 (state 4, FBC 0), so I continued to steps 2 and 3 as ordered; neither helped.
+- Conclusion: the earlier "no frames" was the missing camsys/sub-common/larb enables (lost on reboot): with them the TG sees frames. Remaining gap: TG state 4 vs stock 2 and FBC counters 0, i.e. the pass-1/DMA stage does not complete. Likely IMGO output (translated-IOVA/IOMMU path) or TG state 4 meaning (check isp6s camera_isp.c ~4247 for state encoding). Keep mux 0x410/0x428 at defaults.
