@@ -1,0 +1,49 @@
+--- a/battery-port/src/mtk_battery_algo.c	2026-12-18 22:00:11.093715135 -0500
++++ b/battery-port/src/mtk_battery_algo.c	2026-12-18 22:00:11.104471944 -0500
+@@ -1700,9 +1700,46 @@
+ 		pdata->vbat2_det_voltage3);
+ }
+ 
++/*
++ * vegas: the charger told us it finished charging (termination at CV).
++ * On Android the userspace fuelgauged did this; the in-kernel algorithm only
++ * counts coulombs from the boot-time OCV guess, so it kept showing e.g. 85 %
++ * on a full battery.  Re-anchor the whole model at 100 %: DOD 0 at the top of
++ * the profile, coulomb counter zeroed, UI percentage to 100.
++ */
++#define VEGAS_FULL_MIN_VBAT_MV 4250
++
++void fgr_chr_full_handler(struct mtk_battery *gm)
++{
++	struct mtk_battery_algo *algo = &gm->algo;
++	int vbat_mv = gauge_get_int_property(GAUGE_PROP_BATTERY_VOLTAGE);
++
++	if (vbat_mv < VEGAS_FULL_MIN_VBAT_MV) {
++		bm_err("[%s] charger says full but vbat is only %d mV, ignoring\n",
++			__func__, vbat_mv);
++		return;
++	}
++
++	algo->fg_c_d0_soc = 10000;
++	algo->fg_c_d0_ocv = SOC_to_OCV_c(gm, algo->fg_c_d0_soc);
++	Set_fg_c_d0_by_ocv(gm, algo->fg_c_d0_ocv);
++	fg_adc_reset(gm);
++	fgr_update_c_dod(gm);
++	fgr_set_soc_by_vc_mode(gm);
++	algo->ui_d0_soc = 10000;
++	algo->ui_soc = 10000;
++	fgr_update_uisoc_threshold(gm);
++	bm_err("[%s] full at %d mV: soc=%d ui_soc=%d\n",
++		__func__, vbat_mv, algo->soc, algo->ui_soc);
++}
++
+ void do_fg_algo(struct mtk_battery *gm, unsigned int intr_num)
+ {
+ 	switch (intr_num) {
++	case FG_INTR_CHR_FULL:
++		fgr_chr_full_handler(gm);
++		fgr_int_end_flow(gm, FG_INTR_CHR_FULL);
++		break;
+ 	case FG_INTR_BAT_TMP_C_HT:
+ 		fgr_temp_c_int_handler(gm);
+ 		fgr_int_end_flow(gm, FG_INTR_BAT_TMP_HT);
