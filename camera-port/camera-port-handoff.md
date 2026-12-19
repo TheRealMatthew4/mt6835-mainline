@@ -62,3 +62,9 @@ Next: find why 0x000/0x03c reject writes (check the 0x010 module-enable bits vs 
 
 # Idle-write test (2026-12-19, ~2:50 PM) [tools/idlewr.py]
 TG stopped (0x134=0, 0x130=0) and module enable off (0x010=0): writes of 0x00042e2b to CAMSV2 0x000 and 0x03c and 2 to 0x048 all read back 0 / 0 / 0. They do NOT stick when idle either. So they are not writable by the CPU regardless of state; stopped as instructed (no re-arm). IRQ mask 0x018 restored to 0x800fffff. CMDQ bring-up is the Dec 23 path.
+
+# IMGO-in-reset finding (2026-12-19, ~3:20 PM) [tools/larbfix.py grab.py bypass.py rst.py rst2.py]
+- larb13 vs stock live diff: only 0x024 (0x370246 vs 0x370223), 0x040 (0 vs 1), 0x200..0x22c (ours reset default 0x7f7f vs stock small per-port limits 0x101/0x202/0x606). Writing stock values: no change.
+- TG grab window 0x138/0x13c set to 3264x2448 (stock style, was 0x7fff/0x3fff default): TG state 2, irq 0x24f (bits 0-3,6,9: no HW_PASS1_DON bit 11, no error bits 4/5/16/17), FBC 0. No change. With larb13 MMU off (bypass) + grab window + FBC 0x8c03: still FBC 0, 0 pages changed.
+- KEY MISMATCH: IMGO stays in soft-reset. CAMSV2 0x020 reads 0x2 (IMGO_RST_ST set) no matter what is written (0/2/4/8/10 -> 2; 1 -> 3), and 0x400 bit 0 (IMGO_SOFT_RST_STAT) is 1 (0x7007f). Stock while streaming: 0x020=0, 0x400=0x7007e. The vendor reset handshake (trig=1, poll &3==3, SW_RST=4, then 0) completes but the status never releases. So the IMGO DMA engine is held in reset, which explains FBC counters never moving and no pass-1 done.
+- Next: find what releases IMGO reset: IMGO/DMA clock or reset line outside CAMSV2 (camsys CAMSV2/LARB13 gate bits in camsys 0x000 vs stock, cam2mm GALS/larb13 handshake: larb13 0x010/0x1030 status, camsys 0x350..0x36c = 1 already), module_en bit for DMA, or secure-owned reset (CMDQ route Dec 23).
