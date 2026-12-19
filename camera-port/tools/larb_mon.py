@@ -12,3 +12,6 @@ print(subprocess.run(["python3","/root/camsv_test.py","0x8003","0x40000015"],cap
 a=snap()
 print("mon_en",hex(rd(0x400)))
 for o in R: print("%03x before=%08x after=%08x"%(o,b[o],a[o]))
+c=mmap.mmap(fd,0x1000,offset=0x1a092000)
+def cr(o): c.seek(o); return struct.unpack("<I",c.read(4))[0]
+print("camsv2 irq01c=%x fbc a00=%x a04=%x a08=%x a0c=%x tgsen130=%x vf134=%x"%tuple(cr(o) for o in (0x1c,0xa00,0xa04,0xa08,0xa0c,0x130,0x134)))
