@@ -1,0 +1,4 @@
+/* The MediaTek EMI MPU helper is not in mainline: no EMI MPU violation callbacks. */
+#ifndef VEGAS_STUB_EMI_H
+#define VEGAS_STUB_EMI_H
+#endif

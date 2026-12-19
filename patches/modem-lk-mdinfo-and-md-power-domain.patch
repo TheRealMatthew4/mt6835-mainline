@@ -1,0 +1,124 @@
+diff --git a/arch/arm64/kernel/setup.c b/arch/arm64/kernel/setup.c
+index 4ed9b4c60..18c1f6a34 100644
+--- a/arch/arm64/kernel/setup.c
++++ b/arch/arm64/kernel/setup.c
+@@ -291,6 +291,45 @@ u64 cpu_logical_map(unsigned int cpu)
+  */
+ static int vegas_lk_bootmode = -1;
+ 
++static u8 vegas_lk_mdinfo[48] __initdata;
++static bool vegas_lk_mdinfo_ok __initdata;
++
++static void __init vegas_save_lk_mdinfo(const void *fdt)
++{
++	const u8 *p;
++	int node, len;
++
++	node = fdt_node_offset_by_compatible(fdt, -1, "mediatek,mddriver");
++	if (node < 0)
++		return;
++	p = fdt_getprop(fdt, node, "ccci,modem_info_v2", &len);
++	if (!p || len != sizeof(vegas_lk_mdinfo))
++		return;
++	memcpy(vegas_lk_mdinfo, p, len);
++	vegas_lk_mdinfo_ok = true;
++	pr_info("vegas: saved lk modem info (%d bytes)\n", len);
++}
++
++/* After the built-in DT is unflattened: give the mddriver node lk's real tag info. */
++static u8 vegas_mdinfo_keep[48];
++static void __init vegas_restore_lk_mdinfo(void)
++{
++	struct device_node *np;
++	struct property *prop;
++
++	if (!vegas_lk_mdinfo_ok)
++		return;
++	np = of_find_compatible_node(NULL, NULL, "mediatek,mddriver");
++	if (!np)
++		return;
++	prop = of_find_property(np, "ccci,modem_info_v2", NULL);
++	if (!prop || prop->length != sizeof(vegas_mdinfo_keep))
++		return;
++	memcpy(vegas_mdinfo_keep, vegas_lk_mdinfo, sizeof(vegas_mdinfo_keep));
++	prop->value = vegas_mdinfo_keep;
++	pr_info("vegas: modem tag info handed to mddriver node\n");
++}
++
+ static void __init vegas_save_lk_bootmode(const void *fdt)
+ {
+ 	const u8 *p;
+@@ -298,6 +337,7 @@ static void __init vegas_save_lk_bootmode(const void *fdt)
+ 
+ 	if (!fdt || fdt_check_header(fdt))
+ 		return;
++	vegas_save_lk_mdinfo(fdt);
+ 	node = fdt_path_offset(fdt, "/chosen");
+ 	if (node < 0)
+ 		return;
+@@ -395,6 +435,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 				fdt_totalsize(initial_boot_params));
+ 		}
+ 		unflatten_device_tree();
++		vegas_restore_lk_mdinfo();
+ 	}
+ 
+ 	bootmem_init();
+diff --git a/drivers/pmdomain/mediatek/mt6835-pm-domains.h b/drivers/pmdomain/mediatek/mt6835-pm-domains.h
+index 9c7e24b8e..30ca7b95c 100644
+--- a/drivers/pmdomain/mediatek/mt6835-pm-domains.h
++++ b/drivers/pmdomain/mediatek/mt6835-pm-domains.h
+@@ -81,7 +81,7 @@ static const struct scpsys_domain_data scpsys_domain_data_mt6835[] = {
+ 	[MT6835_POWER_DOMAIN_MD] = {
+ 		.name = "md",
+ 		.sta_mask = MT6835_PWR_ACK,
+-		.sta2nd_mask = MT6835_PWR_ACK_2ND,
++		.sta2nd_mask = MT6835_PWR_ACK, /* MD1_PWR_CON has only the one ACK bit */
+ 		.ctl_offs = 0xe00,
+ 		.pwr_sta_offs = 0xe00,
+ 		.pwr_sta2nd_offs = 0xe00,
+@@ -101,8 +101,7 @@ static const struct scpsys_domain_data scpsys_domain_data_mt6835[] = {
+ 					MT6835_TOP_AXI_PROT_EN_EMISYS_STA_0_MD_2ND,
+ 					0x0c64, 0x0c68, 0x0c6c),
+ 		},
+-		.caps = MTK_SCPD_MODEM_PWRSEQ | MTK_SCPD_EXT_BUCK_ISO |
+-			MTK_SCPD_SKIP_RESET_B | MTK_SCPD_KEEP_DEFAULT_OFF,
++		.caps = MTK_SCPD_MODEM_PWRSEQ | MTK_SCPD_EXT_BUCK_ISO,
+ 	},
+ 	[MT6835_POWER_DOMAIN_CONN] = {
+ 		.name = "conn",
+diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.c b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+index 3e00b005f..13d58fa4a 100644
+--- a/drivers/pmdomain/mediatek/mtk-pm-domains.c
++++ b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+@@ -630,8 +630,10 @@ static int scpsys_power_on(struct generic_pm_domain *genpd)
+ 	else
+ 		ret = scpsys_ctl_pwrseq_on(pd);
+ 
+-	if (ret)
++	if (ret) {
++		pr_err("vegas-pd: %s pwrseq_on failed %d\n", genpd->name, ret);
+ 		goto err_pwr_ack;
++	}
+ 
+ 	/*
+ 	 * In few Mediatek platforms(e.g. MT6779), the bus protect policy is
+@@ -646,12 +648,16 @@ static int scpsys_power_on(struct generic_pm_domain *genpd)
+ 	}
+ 
+ 	ret = scpsys_sram_enable(pd);
+-	if (ret < 0)
++	if (ret < 0) {
++		pr_err("vegas-pd: %s sram_enable failed %d\n", genpd->name, ret);
+ 		goto err_disable_subsys_clks;
++	}
+ 
+ 	ret = scpsys_bus_protect_disable(pd);
+-	if (ret < 0)
++	if (ret < 0) {
++		pr_err("vegas-pd: %s bus_protect_disable failed %d\n", genpd->name, ret);
+ 		goto err_disable_sram;
++	}
+ 
+ 	if (MTK_SCPD_CAPS(pd, MTK_SCPD_STRICT_BUS_PROTECTION)) {
+ 		ret = clk_bulk_prepare_enable(pd->num_subsys_clks,

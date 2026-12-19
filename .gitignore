@@ -17,3 +17,13 @@
 *.ko
 *.img
 *.cpio*
+modem-fw/
+ref-audio/
+*.ko
+*.o
+*.cmd
+*.mod
+*.mod.c
+modules.order
+Module.symvers
+.*.cmd
