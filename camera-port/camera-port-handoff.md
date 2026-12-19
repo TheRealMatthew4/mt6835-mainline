@@ -43,3 +43,12 @@ Step 2 (reset, replay stock regs low->high, then base, FBC 0xa00 (stock 0x8c00),
 Step 2b (+ FBC_NUM=3: 0xa00=0x8c03): TG STATE BECAME 2 (the stock value) but FBC counters still all 0, irq 0. First time the TG reaches stock's state; FBC_NUM>0 is needed for the TG to reach 2.
 Step 3 (CMDQ packet): NOT DONE. Mainline has no GCE/CMDQ mailbox driver for this chip and no stock CMDQ packet/GCE register layout on disk; building one blind is not bounded. No M4U bank access, no SMC.
 Result: no FBC counter moved and no frame landed. Next: with TG state 2 reached, re-check IMGO DMA enable bits (0x400 bit0 = 1 in ours vs stock 0x7007e: try clearing it), stock 0x2d0/0x440/0x444 values, and whether the stock FBC credit comes through CQ (CMDQ) only.
+
+# DMA start run (2026-12-19, ~2:25 PM) [tools/dmastart.py], FBC_NUM=3 (0xa00=0x8c03)
+Each row: TG state, FBC2 (R/W/CNT/DROP) after a fresh reset+arm+capture (0.6 s):
+- S0 base: state 2, irq 0x24f, FBC2=0 (all counters 0).
+- S1 write 0x400=0x7007e: reg still reads 0x7007f (bit 0 is read-only status, cannot be cleared); state 4 (state flips 2/4 between runs, so it is a timing snapshot, not a result), FBC2=0.
+- S2 0x2d0=0xe0010, then 0x440=0x400030, then 0x444=0x200010 (stock values; they already read back as stock): FBC2=0 after each.
+- S3 live diffs vs stock (reg stock/ours): 000 42e2b/0, 03c 42e2b/0 (writes do not stick: read-only or needs another enable), 048 2/0, 018 31871/800fffff (INT_EN mask differs), 020 0/2, 038 01000000/0 (self-clears), 1a8/1ac time stamp (dynamic), 430/434/438 geometry (expected, different stream), a00 8c00/8c03 (ours), a04 202d1d3/0.
+Result: FBC counters never moved, no frame landed. The only unexplained non-dynamic diffs are 0x000/0x03c (0x00042e2b not retained), 0x048 (stock 2), and INT_EN 0x018. No M4U bank access, no SMC.
+Next: find why 0x000/0x03c reject writes (check the 0x010 module-enable bits vs stock again, a CAMSV clock gate in camsys 0x000 bits 11/12 was set in stock and clear in ours, or a CAMSV-specific CG), try 0x048=2 and INT_EN=0x31871, then the CMDQ route.
