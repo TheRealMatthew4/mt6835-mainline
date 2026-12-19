@@ -9,3 +9,14 @@ Conclusion: no transactions of any kind reached larb13 during the attempt, so th
 - Side finding: stock camera DT nodes carry dma-ranges and emi-max-addr = 0x80000000 (camera DMA limited below 2 GB); our reserved buffer is at 0xc8000000 (above 2 GB), worth trying a buffer below 0x80000000.
 - Run result (OV08D, seninf setup 1 2 0 0x2b 3264 2448 2 2 10 288000000): SENINF2 packet count rising (0x99106a1 -> 0x991078c), CAM_MUX2 RES=EXP=0x09900cc0 (3264x2448), so CSI side flows. CAMSV2: irq 0x01c=0, FBC 0xa04/0xa08/0xa0c=0, TG sen 0x130=0x12001, VF 0x134=1. Frames did NOT reach CAMSV2 in this run, so the larb13 counters (REQ/BEAT/BYTE all 0) are not trustworthy evidence either way.
 - Stopped per instructions. Next: get CAMSV2 to count frames in the same run (agy saw pass1-done earlier; compare its exact sequence vs camsv_test.py; check cam-mux 2 -> CAMSV2 routing and CAM_MUX2 ERR=0xfb01c0), then re-read the larb counters.
+
+# CAMSV2 frame-path check (2026-12-19, ~1:25 PM)
+Compared live 6.19 registers (tools/dumpmine.py -> dump/mine/*) against stock 5.15 dumps while OV08D streams.
+Mismatches found:
+- camsys 0x1a000350..0x36c: stock all 1, ours 0xffffffff/0 alternating. Fixed (write 1). [tools/fixrun.py]
+- smi_cam_sub_comm0/2 (0x1a00d000, 0x1a00c000): 0x100 stock 0xa ours 2; 0x444 stock 1 ours 0. Fixed. (These and the larb MMU bits are lost on every reboot; agy had set them before.)
+- larb13 0x380..0x3b8 stock 1; set to 1.
+- SENINF routing otherwise consistent: ours cam-mux2 <- seninf mux0 <- seninf2, packets counted, RES=EXP=0x09900cc0. Not matching stock but self-consistent (stock used a different sensor/path): top 0x010 03020102 vs 03020404, cam-mux src 0x400, cam-mux ctrl 0x428=2b0003 vs stock 2b0103 (bit 8), cam-mux enable mask 0x410 = 0xffff vs stock 0xe005 (NOT tried).
+- CAMSV2 regs: ours unprogrammed vs stock in ~40 regs (0x000, 0x014, 0x018, 0x030, 0x038, 0x03c, 0x048..0x05c, 0x138/13c, 0x160..0x1ac, 0x2d0, 0x400, 0x418, 0x430..0x444, 0xa00); a full stock replay (tools/replay2.py, IMGO base kept) also tried.
+Result after all fixes + capture retry: CAMSV2 irq 0x01c=0, FBC a04/a08/a0c=0, VF 0x134=1. FRAMES STILL DO NOT FLOW into CAMSV2. Not fixed.
+Untried: cam-mux 0x410 enable mask = 0xe005 and 0x428 bit 8; check CAM_MUX2 ERR=0xfb01c0 (non-zero error bits, size/overrun) and IRQ=0x2 in seninf debug; confirm CAMSV2 TG is fed by cam mux 2 (CAMSV TG source select, regs 0x0..0x3c are the prime suspect since stock 0x000/0x03c=0x00042e2b and we leave 0).
