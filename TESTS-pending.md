@@ -19,7 +19,7 @@
 15. Quick Settings GPU button: press through GPU Normal -> Turbo (yellow) -> Ultra Turbo (red) -> Battery Saver (green) -> Normal. Check label and colour each time, and that Settings > System > GPU Speed shows the same mode.
 16. Use the phone normally in Turbo and in Ultra Turbo (games, scrolling, video). Any glitch, freeze or "GPU problem detected" notification -> tell Claude (details in /var/log/vegas-gpu-faults.log).
 17. Camera Quick Settings button: Off -> Front -> Rear -> Off (green while on). Needs the camera working first.
-18. (Claude runs) Full GPU soak on build 63+: 30 min at 1500 MHz and 30 min at 1700 MHz (/root/soak.sh). Verify real clock with tm.py before and after (~57 ms @1100, ~44 ms @1500; ~158 ms means stuck at 364 MHz). Also a GPU power-off/on burst test.
+18. PASSED 2026-12-18 (build 85): 30 min at 1500 MHz (13846 iterations, 0 errors, 0 faults, max 61 C) and 30 min at 1700 MHz (14287 iterations, 0 errors, 0 faults, max 64 C). Throughput only rose 7.7 -> 7.9 it/s, so 1700 gives little over 1500 in this test. Original plan: Full GPU soak on build 63+: 30 min at 1500 MHz and 30 min at 1700 MHz (/root/soak.sh). Verify real clock with tm.py before and after (~57 ms @1100, ~44 ms @1500; ~158 ms means stuck at 364 MHz). Also a GPU power-off/on burst test.
 
 ## Come back later: in-kernel CPU boost (option 3) — user asked to revisit
 19. **Kernel-driven big-core boost** (schedutil picks 2500-3000 MHz itself, no pinning).
@@ -54,6 +54,14 @@
     open for later.
 
 ## Later list (features, not tests)
-- Off-mode charging screen: when the phone is powered off with a charger plugged in, the
+- NEXT (user, 2026-12-18): hardware video decoding on mainline so YouTube plays smoothly (MediaTek vcodec for MT6835; browsers already have the V4L2 helpers, which switch on when /dev/dma_heap/system and a decoder exist).
+- LATER: battery gauge shows 85% when the charger reports Full (resting 4.31 V, CV 4.336 V, vendor vbat_cv is 4350 mV, DT has KEEP_100_PERCENT=1). Gauge profile or full-detection in our mtk-gauge port; needs a look. Charging itself is right.
+- LATER (user, 2026-12-18): USB-C Power Delivery for 30 W TurboPower (stock spec). Chip is an Awinic AW35615 at i2c-2 0x22 (answers on the bus; FUSB302-style, mainline fusb302 + tcpm is the likely route). Stock DT sink PDO says 5 V/2 A but Motorola sells it as 30 W, so their charger stack asks for more. Today: 5 V only, about 15 W max.
+- Wired headphones: HP output (MT6377 HP path + AFE downlink) and plug/button detection (port mt6377-accdet). Tabled 2026-12-18: the user has no wired headphones and doesn't use them. Low priority.
+- Off-mode charging screen: DONE 2026-12-18 (build 86). The kernel exposes LK's boot mode (/sys/kernel/vegas_bootmode, 8 = charger); vegas-charger shows the battery level. The user tested all three paths: charger boot shows the screen, Start phone opens the desktop, unplugging powers off and the phone stays off.
   bootloader boots Linux (no Android "charger" mode). Show a battery/charging screen
   instead of a full boot (found 2026-12-18 during the 113.5 C critical-shutdown test).
+
+- Speakers (build 81): PASSED 2026-12-18. The user heard the left/right/both chime through PipeWire.
+- Microphones (build 83): PASSED 2026-12-18. Loopback test, then the user recorded their voice in the voice recorder app and played it back.
+- Earpiece (build 85): PASSED 2026-12-18. The user heard a clean 440 Hz tone (loud at volume 256). Muted for media (volume 1023) until the call path exists.
