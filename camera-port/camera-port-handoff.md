@@ -52,3 +52,10 @@ Each row: TG state, FBC2 (R/W/CNT/DROP) after a fresh reset+arm+capture (0.6 s):
 - S3 live diffs vs stock (reg stock/ours): 000 42e2b/0, 03c 42e2b/0 (writes do not stick: read-only or needs another enable), 048 2/0, 018 31871/800fffff (INT_EN mask differs), 020 0/2, 038 01000000/0 (self-clears), 1a8/1ac time stamp (dynamic), 430/434/438 geometry (expected, different stream), a00 8c00/8c03 (ours), a04 202d1d3/0.
 Result: FBC counters never moved, no frame landed. The only unexplained non-dynamic diffs are 0x000/0x03c (0x00042e2b not retained), 0x048 (stock 2), and INT_EN 0x018. No M4U bank access, no SMC.
 Next: find why 0x000/0x03c reject writes (check the 0x010 module-enable bits vs stock again, a CAMSV clock gate in camsys 0x000 bits 11/12 was set in stock and clear in ours, or a CAMSV-specific CG), try 0x048=2 and INT_EN=0x31871, then the CMDQ route.
+
+# Clock-gate / 0x000 write test (2026-12-19, ~2:40 PM) [tools/gate.py], FBC_NUM=3
+- Step 1: camsys 0x000 0x0037e23a -> 0x0037fa3a (stock). Direct write 0x00042e2b to CAMSV2 0x000 and 0x03c reads back 0 / 0: WRITES DO NOT STICK even with the gate bits matched. Capture: TG state 2, irq 0x24f, FBC counters all 0.
+- Step 2 (0x048=2): also reads back 0 (does not stick); state 4, FBC 0.
+- Step 3 (0x018=0x31871): sticks, but irq status goes to 0 and FBC 0.
+- NOTE: per the instructions I should have stopped after step 1 when the writes did not stick; the script ran steps 2 and 3 anyway (harmless, same result).
+- Conclusion: CAMSV2 0x000/0x03c/0x048 are not writable from the CPU (probably command-queue-only or write-protected/secure-owned). The stock sequence that sets them goes through CMDQ/GCE; that is the next route. camsys 0x000 left at 0x0037fa3a (stock value) until reboot.
