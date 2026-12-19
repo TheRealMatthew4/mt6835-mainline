@@ -34,9 +34,27 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/ARM64_PTR_AUTH_KERNEL) \
     $(wildcard include/config/ARM64_PTR_AUTH) \
     $(wildcard include/config/BUILTIN_RETURN_ADDRESS_STRIPS_PAC) \
-  $HOME/mt6835-mainline/linux/include/linux/delay.h \
-    $(wildcard include/config/HIGH_RES_TIMERS) \
-  $HOME/mt6835-mainline/linux/include/linux/math.h \
+  $HOME/mt6835-mainline/linux/include/linux/cpufreq.h \
+    $(wildcard include/config/CPU_FREQ) \
+    $(wildcard include/config/CPU_FREQ_STAT) \
+    $(wildcard include/config/CPU_THERMAL) \
+    $(wildcard include/config/CPU_FREQ_GOV_SCHEDUTIL) \
+  $HOME/mt6835-mainline/linux/include/linux/clk.h \
+    $(wildcard include/config/COMMON_CLK) \
+    $(wildcard include/config/HAVE_CLK_PREPARE) \
+    $(wildcard include/config/HAVE_CLK) \
+    $(wildcard include/config/OF) \
+  $HOME/mt6835-mainline/linux/include/linux/err.h \
+  $HOME/mt6835-mainline/linux/include/linux/compiler.h \
+    $(wildcard include/config/TRACE_BRANCH_PROFILING) \
+    $(wildcard include/config/PROFILE_ALL_BRANCHES) \
+    $(wildcard include/config/OBJTOOL) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/rwonce.h \
+    $(wildcard include/config/LTO) \
+  $HOME/mt6835-mainline/linux/include/asm-generic/rwonce.h \
+  $HOME/mt6835-mainline/linux/include/linux/kasan-checks.h \
+    $(wildcard include/config/KASAN_GENERIC) \
+    $(wildcard include/config/KASAN_SW_TAGS) \
   $HOME/mt6835-mainline/linux/include/linux/types.h \
     $(wildcard include/config/HAVE_UID16) \
     $(wildcard include/config/UID16) \
@@ -57,147 +75,52 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/include/uapi/linux/stddef.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/uapi/asm/posix_types.h \
   $HOME/mt6835-mainline/linux/include/uapi/asm-generic/posix_types.h \
-  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/div64.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/div64.h \
-    $(wildcard include/config/CC_OPTIMIZE_FOR_PERFORMANCE) \
-  $HOME/mt6835-mainline/linux/include/linux/compiler.h \
-    $(wildcard include/config/TRACE_BRANCH_PROFILING) \
-    $(wildcard include/config/PROFILE_ALL_BRANCHES) \
-    $(wildcard include/config/OBJTOOL) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/rwonce.h \
-    $(wildcard include/config/LTO) \
-  $HOME/mt6835-mainline/linux/include/asm-generic/rwonce.h \
-  $HOME/mt6835-mainline/linux/include/linux/kasan-checks.h \
-    $(wildcard include/config/KASAN_GENERIC) \
-    $(wildcard include/config/KASAN_SW_TAGS) \
   $HOME/mt6835-mainline/linux/include/linux/kcsan-checks.h \
     $(wildcard include/config/KCSAN) \
     $(wildcard include/config/KCSAN_WEAK_MEMORY) \
     $(wildcard include/config/KCSAN_IGNORE_ATOMICS) \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/kernel.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/sysinfo.h \
-  $HOME/mt6835-mainline/linux/include/linux/const.h \
-  $HOME/mt6835-mainline/linux/include/vdso/const.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/const.h \
-  $HOME/mt6835-mainline/linux/include/linux/sched.h \
-    $(wildcard include/config/LOCKDEP) \
-    $(wildcard include/config/DEBUG_ATOMIC_SLEEP) \
-    $(wildcard include/config/PREEMPT_RT) \
-    $(wildcard include/config/VIRT_CPU_ACCOUNTING_NATIVE) \
-    $(wildcard include/config/SCHED_INFO) \
-    $(wildcard include/config/SCHEDSTATS) \
-    $(wildcard include/config/SCHED_CORE) \
-    $(wildcard include/config/FAIR_GROUP_SCHED) \
-    $(wildcard include/config/RT_GROUP_SCHED) \
-    $(wildcard include/config/RT_MUTEXES) \
-    $(wildcard include/config/UCLAMP_TASK) \
-    $(wildcard include/config/UCLAMP_BUCKETS_COUNT) \
-    $(wildcard include/config/KMAP_LOCAL) \
-    $(wildcard include/config/THREAD_INFO_IN_TASK) \
-    $(wildcard include/config/MEM_ALLOC_PROFILING) \
-    $(wildcard include/config/SCHED_CLASS_EXT) \
-    $(wildcard include/config/CGROUP_SCHED) \
-    $(wildcard include/config/CFS_BANDWIDTH) \
-    $(wildcard include/config/PREEMPT_NOTIFIERS) \
-    $(wildcard include/config/BLK_DEV_IO_TRACE) \
-    $(wildcard include/config/PREEMPT_RCU) \
-    $(wildcard include/config/TASKS_RCU) \
-    $(wildcard include/config/TASKS_TRACE_RCU) \
-    $(wildcard include/config/MEMCG_V1) \
-    $(wildcard include/config/LRU_GEN) \
-    $(wildcard include/config/COMPAT_BRK) \
-    $(wildcard include/config/CGROUPS) \
-    $(wildcard include/config/BLK_CGROUP) \
-    $(wildcard include/config/PSI) \
-    $(wildcard include/config/PAGE_OWNER) \
-    $(wildcard include/config/EVENTFD) \
-    $(wildcard include/config/ARCH_HAS_CPU_PASID) \
-    $(wildcard include/config/X86_BUS_LOCK_DETECT) \
-    $(wildcard include/config/TASK_DELAY_ACCT) \
-    $(wildcard include/config/STACKPROTECTOR) \
-    $(wildcard include/config/ARCH_HAS_SCALED_CPUTIME) \
-    $(wildcard include/config/VIRT_CPU_ACCOUNTING_GEN) \
-    $(wildcard include/config/NO_HZ_FULL) \
-    $(wildcard include/config/POSIX_CPUTIMERS) \
-    $(wildcard include/config/POSIX_CPU_TIMERS_TASK_WORK) \
-    $(wildcard include/config/KEYS) \
-    $(wildcard include/config/SYSVIPC) \
-    $(wildcard include/config/DETECT_HUNG_TASK) \
-    $(wildcard include/config/IO_URING) \
-    $(wildcard include/config/AUDIT) \
-    $(wildcard include/config/AUDITSYSCALL) \
-    $(wildcard include/config/DETECT_HUNG_TASK_BLOCKER) \
-    $(wildcard include/config/TRACE_IRQFLAGS) \
-    $(wildcard include/config/UBSAN) \
-    $(wildcard include/config/UBSAN_TRAP) \
-    $(wildcard include/config/COMPACTION) \
-    $(wildcard include/config/TASK_XACCT) \
-    $(wildcard include/config/CPUSETS) \
-    $(wildcard include/config/X86_CPU_RESCTRL) \
-    $(wildcard include/config/FUTEX) \
-    $(wildcard include/config/COMPAT) \
-    $(wildcard include/config/PERF_EVENTS) \
-    $(wildcard include/config/DEBUG_PREEMPT) \
-    $(wildcard include/config/NUMA) \
-    $(wildcard include/config/NUMA_BALANCING) \
-    $(wildcard include/config/FAULT_INJECTION) \
-    $(wildcard include/config/LATENCYTOP) \
-    $(wildcard include/config/KMSAN) \
-    $(wildcard include/config/KUNIT) \
-    $(wildcard include/config/FUNCTION_GRAPH_TRACER) \
-    $(wildcard include/config/TRACING) \
-    $(wildcard include/config/KCOV) \
-    $(wildcard include/config/MEMCG) \
-    $(wildcard include/config/UPROBES) \
-    $(wildcard include/config/BCACHE) \
-    $(wildcard include/config/MMU) \
-    $(wildcard include/config/VMAP_STACK) \
-    $(wildcard include/config/LIVEPATCH) \
-    $(wildcard include/config/SECURITY) \
-    $(wildcard include/config/BPF_SYSCALL) \
-    $(wildcard include/config/KSTACK_ERASE) \
-    $(wildcard include/config/KSTACK_ERASE_METRICS) \
-    $(wildcard include/config/X86_MCE) \
-    $(wildcard include/config/KRETPROBES) \
-    $(wildcard include/config/RETHOOK) \
-    $(wildcard include/config/ARCH_HAS_PARANOID_L1D_FLUSH) \
-    $(wildcard include/config/RV) \
-    $(wildcard include/config/RV_PER_TASK_MONITORS) \
-    $(wildcard include/config/USER_EVENTS) \
-    $(wildcard include/config/UNWIND_USER) \
-    $(wildcard include/config/SCHED_PROXY_EXEC) \
-    $(wildcard include/config/PREEMPTION) \
+  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/uapi/asm/errno.h \
+  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/errno.h \
+  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/errno-base.h \
+  $HOME/mt6835-mainline/linux/include/linux/kernel.h \
+    $(wildcard include/config/PREEMPT_VOLUNTARY_BUILD) \
     $(wildcard include/config/PREEMPT_DYNAMIC) \
     $(wildcard include/config/HAVE_PREEMPT_DYNAMIC_CALL) \
     $(wildcard include/config/HAVE_PREEMPT_DYNAMIC_KEY) \
+    $(wildcard include/config/PREEMPT_) \
+    $(wildcard include/config/DEBUG_ATOMIC_SLEEP) \
     $(wildcard include/config/SMP) \
-    $(wildcard include/config/MEM_ALLOC_PROFILING_DEBUG) \
-    $(wildcard include/config/SCHED_MM_CID) \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/sched.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/current.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/processor.h \
-    $(wildcard include/config/ARM64_64K_PAGES) \
-    $(wildcard include/config/KUSER_HELPERS) \
-    $(wildcard include/config/ARM64_FORCE_52BIT) \
-    $(wildcard include/config/HAVE_HW_BREAKPOINT) \
-    $(wildcard include/config/ARM64_MTE) \
-    $(wildcard include/config/ARM64_GCS) \
-    $(wildcard include/config/ARM64_TAGGED_ADDR_ABI) \
+    $(wildcard include/config/MMU) \
+    $(wildcard include/config/PROVE_LOCKING) \
+    $(wildcard include/config/TRACING) \
+    $(wildcard include/config/DYNAMIC_FTRACE) \
+  $HOME/mt6835-mainline/linux/include/linux/stdarg.h \
+  $HOME/mt6835-mainline/linux/include/linux/align.h \
+  $HOME/mt6835-mainline/linux/include/vdso/align.h \
+  $HOME/mt6835-mainline/linux/include/vdso/const.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/const.h \
+  $HOME/mt6835-mainline/linux/include/linux/array_size.h \
+  $HOME/mt6835-mainline/linux/include/linux/limits.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/limits.h \
+  $HOME/mt6835-mainline/linux/include/vdso/limits.h \
+  $HOME/mt6835-mainline/linux/include/linux/linkage.h \
+    $(wildcard include/config/ARCH_USE_SYM_ANNOTATIONS) \
+  $HOME/mt6835-mainline/linux/include/linux/stringify.h \
+  $HOME/mt6835-mainline/linux/include/linux/export.h \
+    $(wildcard include/config/MODVERSIONS) \
+    $(wildcard include/config/GENDWARFKSYMS) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/linkage.h \
+  $HOME/mt6835-mainline/linux/include/linux/container_of.h \
   $HOME/mt6835-mainline/linux/include/linux/build_bug.h \
-  $HOME/mt6835-mainline/linux/include/linux/cache.h \
-    $(wildcard include/config/ARCH_HAS_CACHE_LINE_SIZE) \
-  $HOME/mt6835-mainline/linux/include/vdso/cache.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/cache.h \
-    $(wildcard include/config/KASAN_HW_TAGS) \
   $HOME/mt6835-mainline/linux/include/linux/bitops.h \
   $HOME/mt6835-mainline/linux/include/linux/bits.h \
   $HOME/mt6835-mainline/linux/include/vdso/bits.h \
   $HOME/mt6835-mainline/linux/include/uapi/linux/bits.h \
   $HOME/mt6835-mainline/linux/include/linux/overflow.h \
-  $HOME/mt6835-mainline/linux/include/linux/limits.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/limits.h \
-  $HOME/mt6835-mainline/linux/include/vdso/limits.h \
+  $HOME/mt6835-mainline/linux/include/linux/const.h \
   $HOME/mt6835-mainline/linux/include/linux/typecheck.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/kernel.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/sysinfo.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/bitops/generic-non-atomic.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/barrier.h \
     $(wildcard include/config/ARM64_PSEUDO_NMI) \
@@ -208,9 +131,11 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/ARM64_SVE) \
     $(wildcard include/config/ARM64_SME) \
     $(wildcard include/config/ARM64_CNP) \
+    $(wildcard include/config/ARM64_MTE) \
     $(wildcard include/config/ARM64_BTI) \
     $(wildcard include/config/ARM64_TLB_RANGE) \
     $(wildcard include/config/ARM64_POE) \
+    $(wildcard include/config/ARM64_GCS) \
     $(wildcard include/config/ARM64_HAFT) \
     $(wildcard include/config/UNMAP_KERNEL_AT_EL0) \
     $(wildcard include/config/ARM64_ERRATUM_843419) \
@@ -225,7 +150,6 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/cpucap-defs.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/insn-def.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/brk-imm.h \
-  $HOME/mt6835-mainline/linux/include/linux/stringify.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/barrier.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/bitops.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/bitops/builtin-__ffs.h \
@@ -246,12 +170,6 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/ARM64_LSE_ATOMICS) \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/atomic_ll_sc.h \
     $(wildcard include/config/CC_HAS_K_CONSTRAINT) \
-  $HOME/mt6835-mainline/linux/include/linux/export.h \
-    $(wildcard include/config/MODVERSIONS) \
-    $(wildcard include/config/GENDWARFKSYMS) \
-  $HOME/mt6835-mainline/linux/include/linux/linkage.h \
-    $(wildcard include/config/ARCH_USE_SYM_ANNOTATIONS) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/linkage.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/alternative.h \
     $(wildcard include/config/MODULES) \
   $HOME/mt6835-mainline/linux/include/linux/init.h \
@@ -264,6 +182,7 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/include/linux/atomic/atomic-instrumented.h \
   $HOME/mt6835-mainline/linux/include/linux/instrumented.h \
   $HOME/mt6835-mainline/linux/include/linux/kmsan-checks.h \
+    $(wildcard include/config/KMSAN) \
   $HOME/mt6835-mainline/linux/include/asm-generic/bitops/instrumented-atomic.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/bitops/lock.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/bitops/instrumented-lock.h \
@@ -279,62 +198,16 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/include/uapi/asm-generic/swab.h \
   $HOME/mt6835-mainline/linux/include/linux/byteorder/generic.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/bitops/ext2-atomic-setbit.h \
-  $HOME/mt6835-mainline/linux/include/linux/kasan-enabled.h \
-    $(wildcard include/config/ARCH_DEFER_KASAN) \
-    $(wildcard include/config/KASAN) \
-  $HOME/mt6835-mainline/linux/include/linux/static_key.h \
-  $HOME/mt6835-mainline/linux/include/linux/jump_label.h \
-    $(wildcard include/config/JUMP_LABEL) \
-    $(wildcard include/config/HAVE_ARCH_JUMP_LABEL_RELATIVE) \
-  $HOME/mt6835-mainline/linux/include/linux/cleanup.h \
-  $HOME/mt6835-mainline/linux/include/linux/err.h \
-  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/uapi/asm/errno.h \
-  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/errno.h \
-  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/errno-base.h \
-  $HOME/mt6835-mainline/linux/include/linux/args.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/jump_label.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/insn.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/cputype.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/sysreg.h \
-    $(wildcard include/config/BROKEN_GAS_INST) \
-    $(wildcard include/config/ARM64_PA_BITS_52) \
-    $(wildcard include/config/ARM64_4K_PAGES) \
-    $(wildcard include/config/ARM64_16K_PAGES) \
-    $(wildcard include/config/AMPERE_ERRATUM_AC04_CPU_23) \
-  $HOME/mt6835-mainline/linux/include/linux/kasan-tags.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/gpr-num.h \
-  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/sysreg-defs.h \
-  $HOME/mt6835-mainline/linux/include/linux/bitfield.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/mte-def.h \
-  $HOME/mt6835-mainline/linux/include/linux/string.h \
-    $(wildcard include/config/BINARY_PRINTF) \
-    $(wildcard include/config/FORTIFY_SOURCE) \
-  $HOME/mt6835-mainline/linux/include/linux/array_size.h \
-  $HOME/mt6835-mainline/linux/include/linux/errno.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/errno.h \
-  $HOME/mt6835-mainline/linux/include/linux/stdarg.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/string.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/string.h \
-    $(wildcard include/config/ARCH_HAS_UACCESS_FLUSHCACHE) \
-  $HOME/mt6835-mainline/linux/include/linux/thread_info.h \
-    $(wildcard include/config/GENERIC_ENTRY) \
-    $(wildcard include/config/ARCH_HAS_PREEMPT_LAZY) \
-    $(wildcard include/config/HAVE_ARCH_WITHIN_STACK_FRAMES) \
-    $(wildcard include/config/SH) \
-  $HOME/mt6835-mainline/linux/include/linux/bug.h \
-    $(wildcard include/config/GENERIC_BUG) \
-    $(wildcard include/config/PRINTK) \
-    $(wildcard include/config/BUG_ON_DATA_CORRUPTION) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/bug.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/asm-bug.h \
-    $(wildcard include/config/DEBUG_BUGVERBOSE) \
-  $HOME/mt6835-mainline/linux/include/asm-generic/bug.h \
-    $(wildcard include/config/DEBUG_BUGVERBOSE_DETAILED) \
-    $(wildcard include/config/BUG) \
-    $(wildcard include/config/GENERIC_BUG_RELATIVE_POINTERS) \
-  $HOME/mt6835-mainline/linux/include/linux/instrumentation.h \
-    $(wildcard include/config/NOINSTR_VALIDATION) \
-  $HOME/mt6835-mainline/linux/include/linux/once_lite.h \
+  $HOME/mt6835-mainline/linux/include/linux/hex.h \
+  $HOME/mt6835-mainline/linux/include/linux/kstrtox.h \
+  $HOME/mt6835-mainline/linux/include/linux/log2.h \
+    $(wildcard include/config/ARCH_HAS_ILOG2_U32) \
+    $(wildcard include/config/ARCH_HAS_ILOG2_U64) \
+  $HOME/mt6835-mainline/linux/include/linux/math.h \
+  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/div64.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/div64.h \
+    $(wildcard include/config/CC_OPTIMIZE_FOR_PERFORMANCE) \
+  $HOME/mt6835-mainline/linux/include/linux/minmax.h \
   $HOME/mt6835-mainline/linux/include/linux/panic.h \
     $(wildcard include/config/PANIC_TIMEOUT) \
   $HOME/mt6835-mainline/linux/include/linux/printk.h \
@@ -342,6 +215,7 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/CONSOLE_LOGLEVEL_DEFAULT) \
     $(wildcard include/config/CONSOLE_LOGLEVEL_QUIET) \
     $(wildcard include/config/EARLY_PRINTK) \
+    $(wildcard include/config/PRINTK) \
     $(wildcard include/config/PRINTK_INDEX) \
     $(wildcard include/config/DYNAMIC_DEBUG) \
     $(wildcard include/config/DYNAMIC_DEBUG_CORE) \
@@ -361,14 +235,101 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/include/asm-generic/qrwlock_types.h \
   $HOME/mt6835-mainline/linux/include/linux/lockdep_types.h \
     $(wildcard include/config/PROVE_RAW_LOCK_NESTING) \
+    $(wildcard include/config/LOCKDEP) \
     $(wildcard include/config/LOCK_STAT) \
-  $HOME/mt6835-mainline/linux/include/linux/restart_block.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/thread_info.h \
-    $(wildcard include/config/ARM64_SW_TTBR0_PAN) \
-    $(wildcard include/config/SHADOW_CALL_STACK) \
+  $HOME/mt6835-mainline/linux/include/linux/once_lite.h \
+  $HOME/mt6835-mainline/linux/include/linux/sprintf.h \
+  $HOME/mt6835-mainline/linux/include/linux/static_call_types.h \
+    $(wildcard include/config/HAVE_STATIC_CALL) \
+    $(wildcard include/config/HAVE_STATIC_CALL_INLINE) \
+  $HOME/mt6835-mainline/linux/include/linux/instruction_pointer.h \
+  $HOME/mt6835-mainline/linux/include/linux/util_macros.h \
+    $(wildcard include/config/FOO_SUSPEND) \
+  $HOME/mt6835-mainline/linux/include/linux/wordpart.h \
+  $HOME/mt6835-mainline/linux/include/linux/notifier.h \
+    $(wildcard include/config/TREE_SRCU) \
+  $HOME/mt6835-mainline/linux/include/linux/errno.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/errno.h \
+  $HOME/mt6835-mainline/linux/include/linux/mutex.h \
+    $(wildcard include/config/DEBUG_MUTEXES) \
+    $(wildcard include/config/PREEMPT_RT) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/current.h \
+  $HOME/mt6835-mainline/linux/include/linux/list.h \
+    $(wildcard include/config/LIST_HARDENED) \
+    $(wildcard include/config/DEBUG_LIST) \
+  $HOME/mt6835-mainline/linux/include/linux/poison.h \
+    $(wildcard include/config/ILLEGAL_POINTER_VALUE) \
+  $HOME/mt6835-mainline/linux/include/linux/spinlock_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/rwlock_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/lockdep.h \
+    $(wildcard include/config/DEBUG_LOCKING_API_SELFTESTS) \
+    $(wildcard include/config/PREEMPT_COUNT) \
+  $HOME/mt6835-mainline/linux/include/linux/smp.h \
+    $(wildcard include/config/UP_LATE_INIT) \
+    $(wildcard include/config/DEBUG_PREEMPT) \
+    $(wildcard include/config/CSD_LOCK_WAIT_DEBUG) \
+  $HOME/mt6835-mainline/linux/include/linux/cpumask.h \
+    $(wildcard include/config/FORCE_NR_CPUS) \
+    $(wildcard include/config/HOTPLUG_CPU) \
+    $(wildcard include/config/DEBUG_PER_CPU_MAPS) \
+    $(wildcard include/config/CPUMASK_OFFSTACK) \
+  $HOME/mt6835-mainline/linux/include/linux/bitmap.h \
+  $HOME/mt6835-mainline/linux/include/linux/cleanup.h \
+  $HOME/mt6835-mainline/linux/include/linux/args.h \
+  $HOME/mt6835-mainline/linux/include/linux/find.h \
+  $HOME/mt6835-mainline/linux/include/linux/string.h \
+    $(wildcard include/config/BINARY_PRINTF) \
+    $(wildcard include/config/FORTIFY_SOURCE) \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/string.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/string.h \
+    $(wildcard include/config/ARCH_HAS_UACCESS_FLUSHCACHE) \
+  $HOME/mt6835-mainline/linux/include/linux/bitmap-str.h \
+  $HOME/mt6835-mainline/linux/include/linux/cpumask_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/threads.h \
+    $(wildcard include/config/BASE_SMALL) \
+  $HOME/mt6835-mainline/linux/include/linux/gfp_types.h \
+    $(wildcard include/config/KASAN_HW_TAGS) \
+  $HOME/mt6835-mainline/linux/include/linux/numa.h \
+    $(wildcard include/config/NUMA_KEEP_MEMINFO) \
+    $(wildcard include/config/NUMA) \
+    $(wildcard include/config/HAVE_ARCH_NODE_DEV_GROUP) \
+  $HOME/mt6835-mainline/linux/include/linux/nodemask.h \
+    $(wildcard include/config/HIGHMEM) \
+  $HOME/mt6835-mainline/linux/include/linux/nodemask_types.h \
+    $(wildcard include/config/NODES_SHIFT) \
+  $HOME/mt6835-mainline/linux/include/linux/random.h \
+    $(wildcard include/config/VMGENID) \
+  $HOME/mt6835-mainline/linux/include/linux/bug.h \
+    $(wildcard include/config/GENERIC_BUG) \
+    $(wildcard include/config/BUG_ON_DATA_CORRUPTION) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/bug.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/asm-bug.h \
+    $(wildcard include/config/DEBUG_BUGVERBOSE) \
+  $HOME/mt6835-mainline/linux/include/asm-generic/bug.h \
+    $(wildcard include/config/DEBUG_BUGVERBOSE_DETAILED) \
+    $(wildcard include/config/BUG) \
+    $(wildcard include/config/GENERIC_BUG_RELATIVE_POINTERS) \
+  $HOME/mt6835-mainline/linux/include/linux/instrumentation.h \
+    $(wildcard include/config/NOINSTR_VALIDATION) \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/random.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/ioctl.h \
+  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/uapi/asm/ioctl.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/ioctl.h \
+  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/ioctl.h \
+  $HOME/mt6835-mainline/linux/include/linux/irqnr.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/irqnr.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/sparsemem.h \
+    $(wildcard include/config/ARM64_64K_PAGES) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/pgtable-prot.h \
+    $(wildcard include/config/HAVE_ARCH_USERFAULTFD_WP) \
+    $(wildcard include/config/ARM64_LPA2) \
+    $(wildcard include/config/ARM64_PA_BITS) \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/memory.h \
     $(wildcard include/config/ARM64_VA_BITS) \
+    $(wildcard include/config/ARM64_16K_PAGES) \
     $(wildcard include/config/KASAN_SHADOW_OFFSET) \
+    $(wildcard include/config/KASAN) \
+    $(wildcard include/config/ARM64_4K_PAGES) \
     $(wildcard include/config/RANDOMIZE_BASE) \
     $(wildcard include/config/DEBUG_VIRTUAL) \
     $(wildcard include/config/EFI) \
@@ -385,86 +346,39 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/sections.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/sections.h \
     $(wildcard include/config/HAVE_FUNCTION_DESCRIPTORS) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/sysreg.h \
+    $(wildcard include/config/BROKEN_GAS_INST) \
+    $(wildcard include/config/ARM64_PA_BITS_52) \
+    $(wildcard include/config/AMPERE_ERRATUM_AC04_CPU_23) \
+  $HOME/mt6835-mainline/linux/include/linux/kasan-tags.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/gpr-num.h \
+  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/sysreg-defs.h \
+  $HOME/mt6835-mainline/linux/include/linux/bitfield.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/memory_model.h \
     $(wildcard include/config/FLATMEM) \
     $(wildcard include/config/SPARSEMEM_VMEMMAP) \
     $(wildcard include/config/SPARSEMEM) \
   $HOME/mt6835-mainline/linux/include/linux/pfn.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/stack_pointer.h \
-  $HOME/mt6835-mainline/linux/include/vdso/processor.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/vdso/processor.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/cpufeature.h \
-    $(wildcard include/config/ARM64_DEBUG_PRIORITY_MASKING) \
-    $(wildcard include/config/ARM64_BTI_KERNEL) \
-    $(wildcard include/config/ARM64_PA_BITS) \
-    $(wildcard include/config/ARM64_HW_AFDBM) \
-    $(wildcard include/config/ARM64_AMU_EXTN) \
-    $(wildcard include/config/ARM64_LPA2) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/hwcap.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/uapi/asm/hwcap.h \
-  $HOME/mt6835-mainline/linux/include/linux/log2.h \
-    $(wildcard include/config/ARCH_HAS_ILOG2_U32) \
-    $(wildcard include/config/ARCH_HAS_ILOG2_U64) \
-  $HOME/mt6835-mainline/linux/include/linux/kernel.h \
-    $(wildcard include/config/PREEMPT_VOLUNTARY_BUILD) \
-    $(wildcard include/config/PREEMPT_) \
-    $(wildcard include/config/PROVE_LOCKING) \
-    $(wildcard include/config/DYNAMIC_FTRACE) \
-  $HOME/mt6835-mainline/linux/include/linux/align.h \
-  $HOME/mt6835-mainline/linux/include/vdso/align.h \
-  $HOME/mt6835-mainline/linux/include/linux/container_of.h \
-  $HOME/mt6835-mainline/linux/include/linux/hex.h \
-  $HOME/mt6835-mainline/linux/include/linux/kstrtox.h \
-  $HOME/mt6835-mainline/linux/include/linux/minmax.h \
-  $HOME/mt6835-mainline/linux/include/linux/sprintf.h \
-  $HOME/mt6835-mainline/linux/include/linux/static_call_types.h \
-    $(wildcard include/config/HAVE_STATIC_CALL) \
-    $(wildcard include/config/HAVE_STATIC_CALL_INLINE) \
-  $HOME/mt6835-mainline/linux/include/linux/instruction_pointer.h \
-  $HOME/mt6835-mainline/linux/include/linux/util_macros.h \
-    $(wildcard include/config/FOO_SUSPEND) \
-  $HOME/mt6835-mainline/linux/include/linux/wordpart.h \
-  $HOME/mt6835-mainline/linux/include/linux/cpumask.h \
-    $(wildcard include/config/FORCE_NR_CPUS) \
-    $(wildcard include/config/HOTPLUG_CPU) \
-    $(wildcard include/config/DEBUG_PER_CPU_MAPS) \
-    $(wildcard include/config/CPUMASK_OFFSTACK) \
-  $HOME/mt6835-mainline/linux/include/linux/bitmap.h \
-  $HOME/mt6835-mainline/linux/include/linux/find.h \
-  $HOME/mt6835-mainline/linux/include/linux/bitmap-str.h \
-  $HOME/mt6835-mainline/linux/include/linux/cpumask_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/threads.h \
-    $(wildcard include/config/BASE_SMALL) \
-  $HOME/mt6835-mainline/linux/include/linux/gfp_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/numa.h \
-    $(wildcard include/config/NUMA_KEEP_MEMINFO) \
-    $(wildcard include/config/HAVE_ARCH_NODE_DEV_GROUP) \
-  $HOME/mt6835-mainline/linux/include/linux/nodemask.h \
-    $(wildcard include/config/HIGHMEM) \
-  $HOME/mt6835-mainline/linux/include/linux/nodemask_types.h \
-    $(wildcard include/config/NODES_SHIFT) \
-  $HOME/mt6835-mainline/linux/include/linux/random.h \
-    $(wildcard include/config/VMGENID) \
-  $HOME/mt6835-mainline/linux/include/linux/list.h \
-    $(wildcard include/config/LIST_HARDENED) \
-    $(wildcard include/config/DEBUG_LIST) \
-  $HOME/mt6835-mainline/linux/include/linux/poison.h \
-    $(wildcard include/config/ILLEGAL_POINTER_VALUE) \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/random.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/ioctl.h \
-  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/uapi/asm/ioctl.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/ioctl.h \
-  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/ioctl.h \
-  $HOME/mt6835-mainline/linux/include/linux/irqnr.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/irqnr.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/sparsemem.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/pgtable-prot.h \
-    $(wildcard include/config/HAVE_ARCH_USERFAULTFD_WP) \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/pgtable-hwdef.h \
     $(wildcard include/config/PGTABLE_LEVELS) \
     $(wildcard include/config/ARM64_CONT_PTE_SHIFT) \
     $(wildcard include/config/ARM64_CONT_PMD_SHIFT) \
     $(wildcard include/config/ARM64_VA_BITS_52) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/cpufeature.h \
+    $(wildcard include/config/ARM64_SW_TTBR0_PAN) \
+    $(wildcard include/config/ARM64_DEBUG_PRIORITY_MASKING) \
+    $(wildcard include/config/ARM64_BTI_KERNEL) \
+    $(wildcard include/config/ARM64_HW_AFDBM) \
+    $(wildcard include/config/ARM64_AMU_EXTN) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/cputype.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/hwcap.h \
+    $(wildcard include/config/COMPAT) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/uapi/asm/hwcap.h \
+  $HOME/mt6835-mainline/linux/include/linux/jump_label.h \
+    $(wildcard include/config/JUMP_LABEL) \
+    $(wildcard include/config/HAVE_ARCH_JUMP_LABEL_RELATIVE) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/jump_label.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/insn.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/pgtable-types.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/rsi.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/rsi_cmds.h \
@@ -473,6 +387,52 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/ARM) \
   $HOME/mt6835-mainline/linux/include/linux/uuid.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/rsi_smc.h \
+  $HOME/mt6835-mainline/linux/include/linux/smp_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/llist.h \
+    $(wildcard include/config/ARCH_HAVE_NMI_SAFE_CMPXCHG) \
+  $HOME/mt6835-mainline/linux/include/linux/preempt.h \
+    $(wildcard include/config/TRACE_PREEMPT_TOGGLE) \
+    $(wildcard include/config/PREEMPTION) \
+    $(wildcard include/config/PREEMPT_NOTIFIERS) \
+    $(wildcard include/config/PREEMPT_NONE) \
+    $(wildcard include/config/PREEMPT_VOLUNTARY) \
+    $(wildcard include/config/PREEMPT) \
+    $(wildcard include/config/PREEMPT_LAZY) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/preempt.h \
+  $HOME/mt6835-mainline/linux/include/linux/thread_info.h \
+    $(wildcard include/config/THREAD_INFO_IN_TASK) \
+    $(wildcard include/config/GENERIC_ENTRY) \
+    $(wildcard include/config/ARCH_HAS_PREEMPT_LAZY) \
+    $(wildcard include/config/HAVE_ARCH_WITHIN_STACK_FRAMES) \
+    $(wildcard include/config/SH) \
+  $HOME/mt6835-mainline/linux/include/linux/restart_block.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/thread_info.h \
+    $(wildcard include/config/SHADOW_CALL_STACK) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/stack_pointer.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/smp.h \
+    $(wildcard include/config/ARM64_ACPI_PARKING_PROTOCOL) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/percpu.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/percpu.h \
+    $(wildcard include/config/HAVE_SETUP_PER_CPU_AREA) \
+  $HOME/mt6835-mainline/linux/include/linux/percpu-defs.h \
+    $(wildcard include/config/ARCH_MODULE_NEEDS_WEAK_PER_CPU) \
+    $(wildcard include/config/DEBUG_FORCE_WEAK_PER_CPU) \
+    $(wildcard include/config/AMD_MEM_ENCRYPT) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/processor.h \
+    $(wildcard include/config/KUSER_HELPERS) \
+    $(wildcard include/config/ARM64_FORCE_52BIT) \
+    $(wildcard include/config/HAVE_HW_BREAKPOINT) \
+    $(wildcard include/config/ARM64_TAGGED_ADDR_ABI) \
+  $HOME/mt6835-mainline/linux/include/linux/cache.h \
+    $(wildcard include/config/ARCH_HAS_CACHE_LINE_SIZE) \
+  $HOME/mt6835-mainline/linux/include/vdso/cache.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/cache.h \
+  $HOME/mt6835-mainline/linux/include/linux/kasan-enabled.h \
+    $(wildcard include/config/ARCH_DEFER_KASAN) \
+  $HOME/mt6835-mainline/linux/include/linux/static_key.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/mte-def.h \
+  $HOME/mt6835-mainline/linux/include/vdso/processor.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/vdso/processor.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/hw_breakpoint.h \
     $(wildcard include/config/CPU_PM) \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/virt.h \
@@ -487,85 +447,26 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/pointer_auth.h \
   $HOME/mt6835-mainline/linux/include/uapi/linux/prctl.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/spectre.h \
-  $HOME/mt6835-mainline/linux/include/linux/smp.h \
-    $(wildcard include/config/UP_LATE_INIT) \
-    $(wildcard include/config/CSD_LOCK_WAIT_DEBUG) \
-  $HOME/mt6835-mainline/linux/include/linux/smp_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/llist.h \
-    $(wildcard include/config/ARCH_HAVE_NMI_SAFE_CMPXCHG) \
-  $HOME/mt6835-mainline/linux/include/linux/preempt.h \
-    $(wildcard include/config/PREEMPT_COUNT) \
-    $(wildcard include/config/TRACE_PREEMPT_TOGGLE) \
-    $(wildcard include/config/PREEMPT_NONE) \
-    $(wildcard include/config/PREEMPT_VOLUNTARY) \
-    $(wildcard include/config/PREEMPT) \
-    $(wildcard include/config/PREEMPT_LAZY) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/preempt.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/smp.h \
-    $(wildcard include/config/ARM64_ACPI_PARKING_PROTOCOL) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/percpu.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/percpu.h \
-    $(wildcard include/config/HAVE_SETUP_PER_CPU_AREA) \
-  $HOME/mt6835-mainline/linux/include/linux/percpu-defs.h \
-    $(wildcard include/config/ARCH_MODULE_NEEDS_WEAK_PER_CPU) \
-    $(wildcard include/config/DEBUG_FORCE_WEAK_PER_CPU) \
-    $(wildcard include/config/AMD_MEM_ENCRYPT) \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/fpsimd.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/uapi/asm/sigcontext.h \
-  $HOME/mt6835-mainline/linux/include/linux/irqflags_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/pid_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/sem_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/shm.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/page.h \
-  $HOME/mt6835-mainline/linux/include/linux/personality.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/personality.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/getorder.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/shmparam.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/shmparam.h \
-  $HOME/mt6835-mainline/linux/include/linux/kmsan_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/osq_lock.h \
+  $HOME/mt6835-mainline/linux/include/linux/debug_locks.h \
   $HOME/mt6835-mainline/linux/include/linux/mutex_types.h \
     $(wildcard include/config/MUTEX_SPIN_ON_OWNER) \
-    $(wildcard include/config/DEBUG_MUTEXES) \
-  $HOME/mt6835-mainline/linux/include/linux/osq_lock.h \
-  $HOME/mt6835-mainline/linux/include/linux/spinlock_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/rwlock_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/plist_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/hrtimer_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/timerqueue_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/rbtree_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/timer_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/seccomp_types.h \
-    $(wildcard include/config/SECCOMP) \
-  $HOME/mt6835-mainline/linux/include/linux/refcount_types.h \
-  $HOME/mt6835-mainline/linux/include/linux/resource.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/resource.h \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/time_types.h \
-  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/uapi/asm/resource.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/resource.h \
-  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/resource.h \
-  $HOME/mt6835-mainline/linux/include/linux/latencytop.h \
-  $HOME/mt6835-mainline/linux/include/linux/sched/prio.h \
-  $HOME/mt6835-mainline/linux/include/linux/sched/types.h \
-  $HOME/mt6835-mainline/linux/include/linux/signal_types.h \
-    $(wildcard include/config/OLD_SIGACTION) \
-  $HOME/mt6835-mainline/linux/include/uapi/linux/signal.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/signal.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/uapi/asm/signal.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/signal.h \
-  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/signal.h \
-  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/signal-defs.h \
-  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/uapi/asm/siginfo.h \
-  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/siginfo.h \
+  $HOME/mt6835-mainline/linux/include/linux/rwsem.h \
+    $(wildcard include/config/RWSEM_SPIN_ON_OWNER) \
+    $(wildcard include/config/DEBUG_RWSEMS) \
+    $(wildcard include/config/DETECT_HUNG_TASK_BLOCKER) \
   $HOME/mt6835-mainline/linux/include/linux/spinlock.h \
   $HOME/mt6835-mainline/linux/include/linux/irqflags.h \
+    $(wildcard include/config/TRACE_IRQFLAGS) \
     $(wildcard include/config/IRQSOFF_TRACER) \
     $(wildcard include/config/PREEMPT_TRACER) \
     $(wildcard include/config/DEBUG_IRQFLAGS) \
     $(wildcard include/config/TRACE_IRQFLAGS_SUPPORT) \
+  $HOME/mt6835-mainline/linux/include/linux/irqflags_types.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/irqflags.h \
   $HOME/mt6835-mainline/linux/include/linux/bottom_half.h \
-  $HOME/mt6835-mainline/linux/include/linux/lockdep.h \
-    $(wildcard include/config/DEBUG_LOCKING_API_SELFTESTS) \
   $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/mmiowb.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/mmiowb.h \
     $(wildcard include/config/MMIOWB) \
@@ -606,6 +507,136 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/INLINE_WRITE_UNLOCK_IRQ) \
     $(wildcard include/config/INLINE_READ_UNLOCK_IRQRESTORE) \
     $(wildcard include/config/INLINE_WRITE_UNLOCK_IRQRESTORE) \
+  $HOME/mt6835-mainline/linux/include/linux/srcu.h \
+    $(wildcard include/config/TINY_SRCU) \
+    $(wildcard include/config/NEED_SRCU_NMI_SAFE) \
+    $(wildcard include/config/PROVE_RCU) \
+  $HOME/mt6835-mainline/linux/include/linux/rcupdate.h \
+    $(wildcard include/config/PREEMPT_RCU) \
+    $(wildcard include/config/TINY_RCU) \
+    $(wildcard include/config/RCU_STRICT_GRACE_PERIOD) \
+    $(wildcard include/config/RCU_LAZY) \
+    $(wildcard include/config/RCU_STALL_COMMON) \
+    $(wildcard include/config/NO_HZ_FULL) \
+    $(wildcard include/config/VIRT_XFER_TO_GUEST_WORK) \
+    $(wildcard include/config/RCU_NOCB_CPU) \
+    $(wildcard include/config/TASKS_RCU_GENERIC) \
+    $(wildcard include/config/TASKS_RCU) \
+    $(wildcard include/config/TASKS_TRACE_RCU) \
+    $(wildcard include/config/TASKS_RUDE_RCU) \
+    $(wildcard include/config/TREE_RCU) \
+    $(wildcard include/config/DEBUG_OBJECTS_RCU_HEAD) \
+    $(wildcard include/config/ARCH_WEAK_RELEASE_ACQUIRE) \
+  $HOME/mt6835-mainline/linux/include/linux/sched.h \
+    $(wildcard include/config/VIRT_CPU_ACCOUNTING_NATIVE) \
+    $(wildcard include/config/SCHED_INFO) \
+    $(wildcard include/config/SCHEDSTATS) \
+    $(wildcard include/config/SCHED_CORE) \
+    $(wildcard include/config/FAIR_GROUP_SCHED) \
+    $(wildcard include/config/RT_GROUP_SCHED) \
+    $(wildcard include/config/RT_MUTEXES) \
+    $(wildcard include/config/UCLAMP_TASK) \
+    $(wildcard include/config/UCLAMP_BUCKETS_COUNT) \
+    $(wildcard include/config/KMAP_LOCAL) \
+    $(wildcard include/config/MEM_ALLOC_PROFILING) \
+    $(wildcard include/config/SCHED_CLASS_EXT) \
+    $(wildcard include/config/CGROUP_SCHED) \
+    $(wildcard include/config/CFS_BANDWIDTH) \
+    $(wildcard include/config/BLK_DEV_IO_TRACE) \
+    $(wildcard include/config/MEMCG_V1) \
+    $(wildcard include/config/LRU_GEN) \
+    $(wildcard include/config/COMPAT_BRK) \
+    $(wildcard include/config/CGROUPS) \
+    $(wildcard include/config/BLK_CGROUP) \
+    $(wildcard include/config/PSI) \
+    $(wildcard include/config/PAGE_OWNER) \
+    $(wildcard include/config/EVENTFD) \
+    $(wildcard include/config/ARCH_HAS_CPU_PASID) \
+    $(wildcard include/config/X86_BUS_LOCK_DETECT) \
+    $(wildcard include/config/TASK_DELAY_ACCT) \
+    $(wildcard include/config/STACKPROTECTOR) \
+    $(wildcard include/config/ARCH_HAS_SCALED_CPUTIME) \
+    $(wildcard include/config/VIRT_CPU_ACCOUNTING_GEN) \
+    $(wildcard include/config/POSIX_CPUTIMERS) \
+    $(wildcard include/config/POSIX_CPU_TIMERS_TASK_WORK) \
+    $(wildcard include/config/KEYS) \
+    $(wildcard include/config/SYSVIPC) \
+    $(wildcard include/config/DETECT_HUNG_TASK) \
+    $(wildcard include/config/IO_URING) \
+    $(wildcard include/config/AUDIT) \
+    $(wildcard include/config/AUDITSYSCALL) \
+    $(wildcard include/config/UBSAN) \
+    $(wildcard include/config/UBSAN_TRAP) \
+    $(wildcard include/config/COMPACTION) \
+    $(wildcard include/config/TASK_XACCT) \
+    $(wildcard include/config/CPUSETS) \
+    $(wildcard include/config/X86_CPU_RESCTRL) \
+    $(wildcard include/config/FUTEX) \
+    $(wildcard include/config/PERF_EVENTS) \
+    $(wildcard include/config/NUMA_BALANCING) \
+    $(wildcard include/config/FAULT_INJECTION) \
+    $(wildcard include/config/LATENCYTOP) \
+    $(wildcard include/config/KUNIT) \
+    $(wildcard include/config/FUNCTION_GRAPH_TRACER) \
+    $(wildcard include/config/KCOV) \
+    $(wildcard include/config/MEMCG) \
+    $(wildcard include/config/UPROBES) \
+    $(wildcard include/config/BCACHE) \
+    $(wildcard include/config/VMAP_STACK) \
+    $(wildcard include/config/LIVEPATCH) \
+    $(wildcard include/config/SECURITY) \
+    $(wildcard include/config/BPF_SYSCALL) \
+    $(wildcard include/config/KSTACK_ERASE) \
+    $(wildcard include/config/KSTACK_ERASE_METRICS) \
+    $(wildcard include/config/X86_MCE) \
+    $(wildcard include/config/KRETPROBES) \
+    $(wildcard include/config/RETHOOK) \
+    $(wildcard include/config/ARCH_HAS_PARANOID_L1D_FLUSH) \
+    $(wildcard include/config/RV) \
+    $(wildcard include/config/RV_PER_TASK_MONITORS) \
+    $(wildcard include/config/USER_EVENTS) \
+    $(wildcard include/config/UNWIND_USER) \
+    $(wildcard include/config/SCHED_PROXY_EXEC) \
+    $(wildcard include/config/MEM_ALLOC_PROFILING_DEBUG) \
+    $(wildcard include/config/SCHED_MM_CID) \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/sched.h \
+  $HOME/mt6835-mainline/linux/include/linux/pid_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/sem_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/shm.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/page.h \
+  $HOME/mt6835-mainline/linux/include/linux/personality.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/personality.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/getorder.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/shmparam.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/shmparam.h \
+  $HOME/mt6835-mainline/linux/include/linux/kmsan_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/plist_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/hrtimer_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/timerqueue_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/rbtree_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/timer_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/seccomp_types.h \
+    $(wildcard include/config/SECCOMP) \
+  $HOME/mt6835-mainline/linux/include/linux/refcount_types.h \
+  $HOME/mt6835-mainline/linux/include/linux/resource.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/resource.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/time_types.h \
+  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/uapi/asm/resource.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/resource.h \
+  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/resource.h \
+  $HOME/mt6835-mainline/linux/include/linux/latencytop.h \
+  $HOME/mt6835-mainline/linux/include/linux/sched/prio.h \
+  $HOME/mt6835-mainline/linux/include/linux/sched/types.h \
+  $HOME/mt6835-mainline/linux/include/linux/signal_types.h \
+    $(wildcard include/config/OLD_SIGACTION) \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/signal.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/signal.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/uapi/asm/signal.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/signal.h \
+  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/signal.h \
+  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/signal-defs.h \
+  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/uapi/asm/siginfo.h \
+  $HOME/mt6835-mainline/linux/include/uapi/asm-generic/siginfo.h \
   $HOME/mt6835-mainline/linux/include/linux/syscall_user_dispatch_types.h \
   $HOME/mt6835-mainline/linux/include/linux/mm_types_task.h \
     $(wildcard include/config/ARCH_WANT_BATCHED_UNMAP_TLB_FLUSH) \
@@ -637,6 +668,22 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/build-v619/include/generated/rq-offsets.h \
   $HOME/mt6835-mainline/linux/include/linux/sched/ext.h \
     $(wildcard include/config/EXT_GROUP_SCHED) \
+  $HOME/mt6835-mainline/linux/include/linux/context_tracking_irq.h \
+    $(wildcard include/config/CONTEXT_TRACKING_IDLE) \
+  $HOME/mt6835-mainline/linux/include/linux/rcutree.h \
+  $HOME/mt6835-mainline/linux/include/linux/workqueue.h \
+    $(wildcard include/config/DEBUG_OBJECTS_WORK) \
+    $(wildcard include/config/FREEZER) \
+    $(wildcard include/config/SYSFS) \
+    $(wildcard include/config/WQ_WATCHDOG) \
+  $HOME/mt6835-mainline/linux/include/linux/alloc_tag.h \
+    $(wildcard include/config/MEM_ALLOC_PROFILING_ENABLED_BY_DEFAULT) \
+  $HOME/mt6835-mainline/linux/include/linux/codetag.h \
+    $(wildcard include/config/CODE_TAGGING) \
+  $HOME/mt6835-mainline/linux/include/linux/timer.h \
+    $(wildcard include/config/DEBUG_OBJECTS_TIMERS) \
+    $(wildcard include/config/NO_HZ_COMMON) \
+  $HOME/mt6835-mainline/linux/include/linux/ktime.h \
   $HOME/mt6835-mainline/linux/include/linux/jiffies.h \
   $HOME/mt6835-mainline/linux/include/linux/math64.h \
     $(wildcard include/config/ARCH_SUPPORTS_INT128) \
@@ -655,10 +702,6 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/RANDOM_KMALLOC_CACHES) \
     $(wildcard include/config/PAGE_SIZE_4KB) \
     $(wildcard include/config/NEED_PER_CPU_PAGE_FIRST_CHUNK) \
-  $HOME/mt6835-mainline/linux/include/linux/alloc_tag.h \
-    $(wildcard include/config/MEM_ALLOC_PROFILING_ENABLED_BY_DEFAULT) \
-  $HOME/mt6835-mainline/linux/include/linux/codetag.h \
-    $(wildcard include/config/CODE_TAGGING) \
   $HOME/mt6835-mainline/linux/include/clocksource/arm_arch_timer.h \
     $(wildcard include/config/ARM_ARCH_TIMER) \
   $HOME/mt6835-mainline/linux/include/linux/timecounter.h \
@@ -667,44 +710,94 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/include/vdso/time.h \
   $HOME/mt6835-mainline/linux/include/vdso/jiffies.h \
   $HOME/mt6835-mainline/build-v619/include/generated/timeconst.h \
-  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/delay.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/delay.h \
-  $HOME/mt6835-mainline/linux/include/linux/io.h \
-    $(wildcard include/config/HAS_IOPORT_MAP) \
-    $(wildcard include/config/PCI) \
-    $(wildcard include/config/STRICT_DEVMEM) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/io.h \
-  $HOME/mt6835-mainline/linux/include/linux/pgtable.h \
-    $(wildcard include/config/HIGHPTE) \
-    $(wildcard include/config/TRANSPARENT_HUGEPAGE) \
-    $(wildcard include/config/ARCH_HAS_NONLEAF_PMD_YOUNG) \
-    $(wildcard include/config/ARCH_HAS_HW_PTE_YOUNG) \
-    $(wildcard include/config/GUP_GET_PXX_LOW_HIGH) \
-    $(wildcard include/config/ARCH_WANT_PMD_MKWRITE) \
-    $(wildcard include/config/HAVE_ARCH_TRANSPARENT_HUGEPAGE_PUD) \
-    $(wildcard include/config/MEM_SOFT_DIRTY) \
-    $(wildcard include/config/HAVE_ARCH_SOFT_DIRTY) \
-    $(wildcard include/config/ARCH_ENABLE_THP_MIGRATION) \
-    $(wildcard include/config/HAVE_ARCH_HUGE_VMAP) \
-    $(wildcard include/config/X86_ESPFIX64) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/pgtable.h \
-    $(wildcard include/config/DEBUG_PAGEALLOC) \
-    $(wildcard include/config/ARCH_SUPPORTS_PMD_PFNMAP) \
-    $(wildcard include/config/PAGE_TABLE_CHECK) \
-    $(wildcard include/config/ARM64_CONTPTE) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/proc-fns.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/mte.h \
-    $(wildcard include/config/HUGETLB_PAGE) \
-  $HOME/mt6835-mainline/linux/include/linux/page-flags.h \
-    $(wildcard include/config/MEMORY_FAILURE) \
-    $(wildcard include/config/PAGE_IDLE_FLAG) \
-    $(wildcard include/config/ARCH_USES_PG_ARCH_2) \
-    $(wildcard include/config/ARCH_USES_PG_ARCH_3) \
-    $(wildcard include/config/MIGRATION) \
-    $(wildcard include/config/HUGETLB_PAGE_OPTIMIZE_VMEMMAP) \
-    $(wildcard include/config/DEBUG_KMAP_LOCAL_FORCE_MAP) \
+  $HOME/mt6835-mainline/linux/include/vdso/ktime.h \
+  $HOME/mt6835-mainline/linux/include/linux/timekeeping.h \
+    $(wildcard include/config/POSIX_AUX_CLOCKS) \
+    $(wildcard include/config/GENERIC_CMOS_UPDATE) \
+  $HOME/mt6835-mainline/linux/include/linux/clocksource_ids.h \
+  $HOME/mt6835-mainline/linux/include/linux/debugobjects.h \
+    $(wildcard include/config/DEBUG_OBJECTS) \
+    $(wildcard include/config/DEBUG_OBJECTS_FREE) \
+  $HOME/mt6835-mainline/linux/include/linux/rcu_segcblist.h \
+  $HOME/mt6835-mainline/linux/include/linux/srcutree.h \
+  $HOME/mt6835-mainline/linux/include/linux/rcu_node_tree.h \
+    $(wildcard include/config/RCU_FANOUT) \
+    $(wildcard include/config/RCU_FANOUT_LEAF) \
+  $HOME/mt6835-mainline/linux/include/linux/completion.h \
+  $HOME/mt6835-mainline/linux/include/linux/swait.h \
+  $HOME/mt6835-mainline/linux/include/linux/wait.h \
+  $HOME/mt6835-mainline/linux/include/linux/cpu.h \
+    $(wildcard include/config/GENERIC_CPU_DEVICES) \
+    $(wildcard include/config/PM_SLEEP_SMP) \
+    $(wildcard include/config/PM_SLEEP_SMP_NONZERO_CPU) \
+    $(wildcard include/config/ARCH_HAS_CPU_FINALIZE_INIT) \
+    $(wildcard include/config/CPU_MITIGATIONS) \
+  $HOME/mt6835-mainline/linux/include/linux/node.h \
+    $(wildcard include/config/HMEM_REPORTING) \
+  $HOME/mt6835-mainline/linux/include/linux/device.h \
+    $(wildcard include/config/GENERIC_MSI_IRQ) \
+    $(wildcard include/config/ENERGY_MODEL) \
+    $(wildcard include/config/PINCTRL) \
+    $(wildcard include/config/ARCH_HAS_DMA_OPS) \
+    $(wildcard include/config/DMA_DECLARE_COHERENT) \
+    $(wildcard include/config/DMA_CMA) \
+    $(wildcard include/config/SWIOTLB) \
+    $(wildcard include/config/SWIOTLB_DYNAMIC) \
+    $(wildcard include/config/ARCH_HAS_SYNC_DMA_FOR_DEVICE) \
+    $(wildcard include/config/ARCH_HAS_SYNC_DMA_FOR_CPU) \
+    $(wildcard include/config/ARCH_HAS_SYNC_DMA_FOR_CPU_ALL) \
+    $(wildcard include/config/DMA_OPS_BYPASS) \
+    $(wildcard include/config/DMA_NEED_SYNC) \
+    $(wildcard include/config/IOMMU_DMA) \
+    $(wildcard include/config/PM) \
+    $(wildcard include/config/PM_SLEEP) \
+    $(wildcard include/config/DEVTMPFS) \
+  $HOME/mt6835-mainline/linux/include/linux/dev_printk.h \
+  $HOME/mt6835-mainline/linux/include/linux/ratelimit.h \
+  $HOME/mt6835-mainline/linux/include/linux/energy_model.h \
+  $HOME/mt6835-mainline/linux/include/linux/kobject.h \
+    $(wildcard include/config/UEVENT_HELPER) \
+    $(wildcard include/config/DEBUG_KOBJECT_RELEASE) \
+  $HOME/mt6835-mainline/linux/include/linux/sysfs.h \
+  $HOME/mt6835-mainline/linux/include/linux/kernfs.h \
+    $(wildcard include/config/KERNFS) \
+  $HOME/mt6835-mainline/linux/include/linux/idr.h \
+  $HOME/mt6835-mainline/linux/include/linux/radix-tree.h \
+  $HOME/mt6835-mainline/linux/include/linux/xarray.h \
+    $(wildcard include/config/XARRAY_MULTI) \
+  $HOME/mt6835-mainline/linux/include/linux/gfp.h \
+    $(wildcard include/config/ZONE_DMA) \
+    $(wildcard include/config/ZONE_DMA32) \
+    $(wildcard include/config/ZONE_DEVICE) \
+    $(wildcard include/config/CONTIG_ALLOC) \
+  $HOME/mt6835-mainline/linux/include/linux/mmzone.h \
+    $(wildcard include/config/ARCH_FORCE_MAX_ORDER) \
+    $(wildcard include/config/PAGE_BLOCK_MAX_ORDER) \
+    $(wildcard include/config/CMA) \
+    $(wildcard include/config/MEMORY_ISOLATION) \
+    $(wildcard include/config/ZSMALLOC) \
+    $(wildcard include/config/UNACCEPTED_MEMORY) \
+    $(wildcard include/config/IOMMU_SUPPORT) \
     $(wildcard include/config/SWAP) \
-    $(wildcard include/config/KSM) \
+    $(wildcard include/config/HUGETLB_PAGE) \
+    $(wildcard include/config/TRANSPARENT_HUGEPAGE) \
+    $(wildcard include/config/LRU_GEN_STATS) \
+    $(wildcard include/config/LRU_GEN_WALKS_MMU) \
+    $(wildcard include/config/MEMORY_FAILURE) \
+    $(wildcard include/config/PAGE_EXTENSION) \
+    $(wildcard include/config/DEFERRED_STRUCT_PAGE_INIT) \
+    $(wildcard include/config/HAVE_MEMORYLESS_NODES) \
+    $(wildcard include/config/SPARSEMEM_EXTREME) \
+    $(wildcard include/config/SPARSEMEM_VMEMMAP_PREINIT) \
+    $(wildcard include/config/HAVE_ARCH_PFN_VALID) \
+  $HOME/mt6835-mainline/linux/include/linux/list_nulls.h \
+  $HOME/mt6835-mainline/linux/include/linux/seqlock.h \
+    $(wildcard include/config/CC_IS_GCC) \
+    $(wildcard include/config/GCC_VERSION) \
+  $HOME/mt6835-mainline/linux/include/linux/pageblock-flags.h \
+    $(wildcard include/config/HUGETLB_PAGE_SIZE_VARIABLE) \
+  $HOME/mt6835-mainline/linux/include/linux/page-flags-layout.h \
+  $HOME/mt6835-mainline/build-v619/include/generated/bounds.h \
   $HOME/mt6835-mainline/linux/include/linux/mm_types.h \
     $(wildcard include/config/HAVE_ALIGNED_STRUCT_PAGE) \
     $(wildcard include/config/SLAB_OBJ_EXT) \
@@ -721,7 +814,7 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/MMU_NOTIFIER) \
     $(wildcard include/config/SPLIT_PMD_PTLOCKS) \
     $(wildcard include/config/IOMMU_MM_DATA) \
-    $(wildcard include/config/LRU_GEN_WALKS_MMU) \
+    $(wildcard include/config/KSM) \
     $(wildcard include/config/MM_ID) \
     $(wildcard include/config/CORE_DUMP_DEFAULT_ELF_HEADERS) \
   $HOME/mt6835-mainline/linux/include/linux/auxvec.h \
@@ -730,89 +823,20 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/include/linux/kref.h \
   $HOME/mt6835-mainline/linux/include/linux/refcount.h \
   $HOME/mt6835-mainline/linux/include/linux/rbtree.h \
-  $HOME/mt6835-mainline/linux/include/linux/rcupdate.h \
-    $(wildcard include/config/TINY_RCU) \
-    $(wildcard include/config/RCU_STRICT_GRACE_PERIOD) \
-    $(wildcard include/config/RCU_LAZY) \
-    $(wildcard include/config/RCU_STALL_COMMON) \
-    $(wildcard include/config/VIRT_XFER_TO_GUEST_WORK) \
-    $(wildcard include/config/RCU_NOCB_CPU) \
-    $(wildcard include/config/TASKS_RCU_GENERIC) \
-    $(wildcard include/config/TASKS_RUDE_RCU) \
-    $(wildcard include/config/TREE_RCU) \
-    $(wildcard include/config/DEBUG_OBJECTS_RCU_HEAD) \
-    $(wildcard include/config/PROVE_RCU) \
-    $(wildcard include/config/ARCH_WEAK_RELEASE_ACQUIRE) \
-  $HOME/mt6835-mainline/linux/include/linux/context_tracking_irq.h \
-    $(wildcard include/config/CONTEXT_TRACKING_IDLE) \
-  $HOME/mt6835-mainline/linux/include/linux/rcutree.h \
   $HOME/mt6835-mainline/linux/include/linux/maple_tree.h \
     $(wildcard include/config/MAPLE_RCU_DISABLED) \
     $(wildcard include/config/DEBUG_MAPLE_TREE) \
-  $HOME/mt6835-mainline/linux/include/linux/rwsem.h \
-    $(wildcard include/config/RWSEM_SPIN_ON_OWNER) \
-    $(wildcard include/config/DEBUG_RWSEMS) \
-  $HOME/mt6835-mainline/linux/include/linux/completion.h \
-  $HOME/mt6835-mainline/linux/include/linux/swait.h \
-  $HOME/mt6835-mainline/linux/include/linux/wait.h \
   $HOME/mt6835-mainline/linux/include/linux/uprobes.h \
-  $HOME/mt6835-mainline/linux/include/linux/timer.h \
-    $(wildcard include/config/DEBUG_OBJECTS_TIMERS) \
-    $(wildcard include/config/NO_HZ_COMMON) \
-  $HOME/mt6835-mainline/linux/include/linux/ktime.h \
-  $HOME/mt6835-mainline/linux/include/vdso/ktime.h \
-  $HOME/mt6835-mainline/linux/include/linux/timekeeping.h \
-    $(wildcard include/config/POSIX_AUX_CLOCKS) \
-    $(wildcard include/config/GENERIC_CMOS_UPDATE) \
-  $HOME/mt6835-mainline/linux/include/linux/clocksource_ids.h \
-  $HOME/mt6835-mainline/linux/include/linux/debugobjects.h \
-    $(wildcard include/config/DEBUG_OBJECTS) \
-    $(wildcard include/config/DEBUG_OBJECTS_FREE) \
-  $HOME/mt6835-mainline/linux/include/linux/seqlock.h \
-    $(wildcard include/config/CC_IS_GCC) \
-    $(wildcard include/config/GCC_VERSION) \
-  $HOME/mt6835-mainline/linux/include/linux/mutex.h \
-  $HOME/mt6835-mainline/linux/include/linux/debug_locks.h \
-  $HOME/mt6835-mainline/linux/include/linux/page-flags-layout.h \
-  $HOME/mt6835-mainline/build-v619/include/generated/bounds.h \
-  $HOME/mt6835-mainline/linux/include/linux/workqueue.h \
-    $(wildcard include/config/DEBUG_OBJECTS_WORK) \
-    $(wildcard include/config/FREEZER) \
-    $(wildcard include/config/SYSFS) \
-    $(wildcard include/config/WQ_WATCHDOG) \
   $HOME/mt6835-mainline/linux/include/linux/percpu_counter.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/mmu.h \
     $(wildcard include/config/ARM64_E0PD) \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/tlbflush.h \
-  $HOME/mt6835-mainline/linux/include/linux/mmu_notifier.h \
-  $HOME/mt6835-mainline/linux/include/linux/mmap_lock.h \
-  $HOME/mt6835-mainline/linux/include/linux/sched/mm.h \
-    $(wildcard include/config/MMU_LAZY_TLB_REFCOUNT) \
-    $(wildcard include/config/ARCH_HAS_MEMBARRIER_CALLBACKS) \
-    $(wildcard include/config/ARCH_HAS_SYNC_CORE_BEFORE_USERMODE) \
-  $HOME/mt6835-mainline/linux/include/linux/gfp.h \
-    $(wildcard include/config/ZONE_DMA) \
-    $(wildcard include/config/ZONE_DMA32) \
-    $(wildcard include/config/ZONE_DEVICE) \
-    $(wildcard include/config/CONTIG_ALLOC) \
-  $HOME/mt6835-mainline/linux/include/linux/mmzone.h \
-    $(wildcard include/config/ARCH_FORCE_MAX_ORDER) \
-    $(wildcard include/config/PAGE_BLOCK_MAX_ORDER) \
-    $(wildcard include/config/CMA) \
-    $(wildcard include/config/MEMORY_ISOLATION) \
-    $(wildcard include/config/ZSMALLOC) \
-    $(wildcard include/config/UNACCEPTED_MEMORY) \
-    $(wildcard include/config/IOMMU_SUPPORT) \
-    $(wildcard include/config/LRU_GEN_STATS) \
-    $(wildcard include/config/PAGE_EXTENSION) \
-    $(wildcard include/config/DEFERRED_STRUCT_PAGE_INIT) \
-    $(wildcard include/config/HAVE_MEMORYLESS_NODES) \
-    $(wildcard include/config/SPARSEMEM_EXTREME) \
-    $(wildcard include/config/SPARSEMEM_VMEMMAP_PREINIT) \
-    $(wildcard include/config/HAVE_ARCH_PFN_VALID) \
-  $HOME/mt6835-mainline/linux/include/linux/list_nulls.h \
-  $HOME/mt6835-mainline/linux/include/linux/pageblock-flags.h \
-    $(wildcard include/config/HUGETLB_PAGE_SIZE_VARIABLE) \
+  $HOME/mt6835-mainline/linux/include/linux/page-flags.h \
+    $(wildcard include/config/PAGE_IDLE_FLAG) \
+    $(wildcard include/config/ARCH_USES_PG_ARCH_2) \
+    $(wildcard include/config/ARCH_USES_PG_ARCH_3) \
+    $(wildcard include/config/MIGRATION) \
+    $(wildcard include/config/HUGETLB_PAGE_OPTIMIZE_VMEMMAP) \
+    $(wildcard include/config/DEBUG_KMAP_LOCAL_FORCE_MAP) \
   $HOME/mt6835-mainline/linux/include/linux/local_lock.h \
   $HOME/mt6835-mainline/linux/include/linux/local_lock_internal.h \
   $HOME/mt6835-mainline/linux/include/linux/zswap.h \
@@ -820,16 +844,6 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/include/linux/memory_hotplug.h \
     $(wildcard include/config/ARCH_HAS_ADD_PAGES) \
     $(wildcard include/config/MEMORY_HOTREMOVE) \
-  $HOME/mt6835-mainline/linux/include/linux/notifier.h \
-    $(wildcard include/config/TREE_SRCU) \
-  $HOME/mt6835-mainline/linux/include/linux/srcu.h \
-    $(wildcard include/config/TINY_SRCU) \
-    $(wildcard include/config/NEED_SRCU_NMI_SAFE) \
-  $HOME/mt6835-mainline/linux/include/linux/rcu_segcblist.h \
-  $HOME/mt6835-mainline/linux/include/linux/srcutree.h \
-  $HOME/mt6835-mainline/linux/include/linux/rcu_node_tree.h \
-    $(wildcard include/config/RCU_FANOUT) \
-    $(wildcard include/config/RCU_FANOUT_LEAF) \
   $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/mmzone.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/mmzone.h \
   $HOME/mt6835-mainline/linux/include/linux/topology.h \
@@ -842,43 +856,13 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/include/asm-generic/numa.h \
     $(wildcard include/config/NUMA_EMU) \
   $HOME/mt6835-mainline/linux/include/asm-generic/topology.h \
+  $HOME/mt6835-mainline/linux/include/linux/sched/mm.h \
+    $(wildcard include/config/MMU_LAZY_TLB_REFCOUNT) \
+    $(wildcard include/config/ARCH_HAS_MEMBARRIER_CALLBACKS) \
+    $(wildcard include/config/ARCH_HAS_SYNC_CORE_BEFORE_USERMODE) \
   $HOME/mt6835-mainline/linux/include/linux/sync_core.h \
     $(wildcard include/config/ARCH_HAS_PREPARE_SYNC_CORE_CMD) \
   $HOME/mt6835-mainline/linux/include/linux/sched/coredump.h \
-  $HOME/mt6835-mainline/linux/include/linux/interval_tree.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/fixmap.h \
-    $(wildcard include/config/ACPI_APEI_GHES) \
-    $(wildcard include/config/ARM_SDE_INTERFACE) \
-    $(wildcard include/config/RELOCATABLE) \
-  $HOME/mt6835-mainline/linux/include/asm-generic/fixmap.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/por.h \
-  $HOME/mt6835-mainline/linux/include/linux/page_table_check.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/pgtable_uffd.h \
-    $(wildcard include/config/PTE_MARKER_UFFD_WP) \
-  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/early_ioremap.h \
-  $HOME/mt6835-mainline/linux/include/asm-generic/early_ioremap.h \
-    $(wildcard include/config/GENERIC_EARLY_IOREMAP) \
-  $HOME/mt6835-mainline/linux/include/asm-generic/io.h \
-    $(wildcard include/config/GENERIC_IOMAP) \
-    $(wildcard include/config/TRACE_MMIO_ACCESS) \
-    $(wildcard include/config/HAS_IOPORT) \
-    $(wildcard include/config/GENERIC_IOREMAP) \
-  $HOME/mt6835-mainline/linux/include/asm-generic/pci_iomap.h \
-    $(wildcard include/config/NO_GENERIC_PCI_IOPORT_MAP) \
-    $(wildcard include/config/GENERIC_PCI_IOMAP) \
-  $HOME/mt6835-mainline/linux/include/linux/logic_pio.h \
-    $(wildcard include/config/INDIRECT_PIO) \
-  $HOME/mt6835-mainline/linux/include/linux/fwnode.h \
-  $HOME/mt6835-mainline/linux/include/linux/kobject.h \
-    $(wildcard include/config/UEVENT_HELPER) \
-    $(wildcard include/config/DEBUG_KOBJECT_RELEASE) \
-  $HOME/mt6835-mainline/linux/include/linux/sysfs.h \
-  $HOME/mt6835-mainline/linux/include/linux/kernfs.h \
-    $(wildcard include/config/KERNFS) \
-  $HOME/mt6835-mainline/linux/include/linux/idr.h \
-  $HOME/mt6835-mainline/linux/include/linux/radix-tree.h \
-  $HOME/mt6835-mainline/linux/include/linux/xarray.h \
-    $(wildcard include/config/XARRAY_MULTI) \
   $HOME/mt6835-mainline/linux/include/linux/uidgid.h \
     $(wildcard include/config/MULTIUSER) \
     $(wildcard include/config/USER_NS) \
@@ -899,6 +883,25 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/KASAN_STACK) \
     $(wildcard include/config/KASAN_VMALLOC) \
   $HOME/mt6835-mainline/linux/include/uapi/linux/stat.h \
+  $HOME/mt6835-mainline/linux/include/linux/sched/cpufreq.h \
+  $HOME/mt6835-mainline/linux/include/linux/sched/topology.h \
+    $(wildcard include/config/SCHED_CLUSTER) \
+    $(wildcard include/config/SCHED_MC) \
+  $HOME/mt6835-mainline/linux/include/linux/sched/idle.h \
+  $HOME/mt6835-mainline/linux/include/linux/sched/sd_flags.h \
+  $HOME/mt6835-mainline/linux/include/linux/ioport.h \
+  $HOME/mt6835-mainline/linux/include/linux/klist.h \
+  $HOME/mt6835-mainline/linux/include/linux/pm.h \
+    $(wildcard include/config/VT_CONSOLE_SLEEP) \
+    $(wildcard include/config/CXL_SUSPEND) \
+    $(wildcard include/config/PM_CLK) \
+    $(wildcard include/config/PM_GENERIC_DOMAINS) \
+  $HOME/mt6835-mainline/linux/include/linux/device/bus.h \
+    $(wildcard include/config/ACPI) \
+  $HOME/mt6835-mainline/linux/include/linux/device/class.h \
+  $HOME/mt6835-mainline/linux/include/linux/device/devres.h \
+    $(wildcard include/config/HAS_IOMEM) \
+  $HOME/mt6835-mainline/linux/include/linux/device/driver.h \
   $HOME/mt6835-mainline/linux/include/linux/module.h \
     $(wildcard include/config/MODULES_TREE_LOOKUP) \
     $(wildcard include/config/STACKTRACE_BUILD_ID) \
@@ -981,7 +984,9 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/uaccess.h \
     $(wildcard include/config/CC_HAS_ASM_GOTO_OUTPUT) \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/kernel-pgtable.h \
+    $(wildcard include/config/RELOCATABLE) \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/asm-extable.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/mte.h \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/extable.h \
     $(wildcard include/config/BPF_JIT) \
   $HOME/mt6835-mainline/linux/include/asm-generic/access_ok.h \
@@ -998,12 +1003,12 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/VFIO_PCI_ZDEV_KVM) \
     $(wildcard include/config/IOMMUFD) \
     $(wildcard include/config/WATCH_QUEUE) \
-  $HOME/mt6835-mainline/linux/include/linux/ratelimit.h \
   $HOME/mt6835-mainline/linux/include/linux/pid.h \
   $HOME/mt6835-mainline/linux/include/linux/posix-timers.h \
   $HOME/mt6835-mainline/linux/include/linux/alarmtimer.h \
     $(wildcard include/config/RTC_CLASS) \
   $HOME/mt6835-mainline/linux/include/linux/hrtimer.h \
+    $(wildcard include/config/HIGH_RES_TIMERS) \
     $(wildcard include/config/TIME_LOW_RES) \
     $(wildcard include/config/TIMERFD) \
   $HOME/mt6835-mainline/linux/include/linux/hrtimer_defs.h \
@@ -1070,16 +1075,90 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/arch/arm64/include/asm/module.h \
   $HOME/mt6835-mainline/linux/include/asm-generic/module.h \
     $(wildcard include/config/HAVE_MOD_ARCH_SPECIFIC) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/device.h \
+  $HOME/mt6835-mainline/linux/include/linux/pm_wakeup.h \
+  $HOME/mt6835-mainline/linux/include/linux/cpuhotplug.h \
+    $(wildcard include/config/HOTPLUG_CORE_SYNC_DEAD) \
+  $HOME/mt6835-mainline/linux/include/linux/cpuhplock.h \
+  $HOME/mt6835-mainline/linux/include/linux/cpu_smt.h \
+    $(wildcard include/config/HOTPLUG_SMT) \
+  $HOME/mt6835-mainline/linux/include/linux/of.h \
+    $(wildcard include/config/OF_DYNAMIC) \
+    $(wildcard include/config/SPARC) \
+    $(wildcard include/config/OF_PROMTREE) \
+    $(wildcard include/config/OF_KOBJ) \
+    $(wildcard include/config/OF_NUMA) \
+    $(wildcard include/config/OF_OVERLAY) \
+  $HOME/mt6835-mainline/linux/include/linux/mod_devicetable.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/mei.h \
+  $HOME/mt6835-mainline/linux/include/uapi/linux/mei_uuid.h \
+  $HOME/mt6835-mainline/linux/include/linux/property.h \
+  $HOME/mt6835-mainline/linux/include/linux/fwnode.h \
+  $HOME/mt6835-mainline/linux/include/linux/pm_opp.h \
+    $(wildcard include/config/PM_OPP) \
+  $HOME/mt6835-mainline/linux/include/linux/pm_qos.h \
+    $(wildcard include/config/CPU_IDLE) \
+    $(wildcard include/config/PM_QOS_CPU_SYSTEM_WAKEUP) \
+  $HOME/mt6835-mainline/linux/include/linux/plist.h \
+    $(wildcard include/config/DEBUG_PLIST) \
+  $HOME/mt6835-mainline/linux/include/linux/delay.h \
+  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/delay.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/delay.h \
+  $HOME/mt6835-mainline/linux/include/linux/io.h \
+    $(wildcard include/config/HAS_IOPORT_MAP) \
+    $(wildcard include/config/PCI) \
+    $(wildcard include/config/STRICT_DEVMEM) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/io.h \
+  $HOME/mt6835-mainline/linux/include/linux/pgtable.h \
+    $(wildcard include/config/HIGHPTE) \
+    $(wildcard include/config/ARCH_HAS_NONLEAF_PMD_YOUNG) \
+    $(wildcard include/config/ARCH_HAS_HW_PTE_YOUNG) \
+    $(wildcard include/config/GUP_GET_PXX_LOW_HIGH) \
+    $(wildcard include/config/ARCH_WANT_PMD_MKWRITE) \
+    $(wildcard include/config/HAVE_ARCH_TRANSPARENT_HUGEPAGE_PUD) \
+    $(wildcard include/config/MEM_SOFT_DIRTY) \
+    $(wildcard include/config/HAVE_ARCH_SOFT_DIRTY) \
+    $(wildcard include/config/ARCH_ENABLE_THP_MIGRATION) \
+    $(wildcard include/config/HAVE_ARCH_HUGE_VMAP) \
+    $(wildcard include/config/X86_ESPFIX64) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/pgtable.h \
+    $(wildcard include/config/DEBUG_PAGEALLOC) \
+    $(wildcard include/config/ARCH_SUPPORTS_PMD_PFNMAP) \
+    $(wildcard include/config/PAGE_TABLE_CHECK) \
+    $(wildcard include/config/ARM64_CONTPTE) \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/proc-fns.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/tlbflush.h \
+  $HOME/mt6835-mainline/linux/include/linux/mmu_notifier.h \
+  $HOME/mt6835-mainline/linux/include/linux/mmap_lock.h \
+  $HOME/mt6835-mainline/linux/include/linux/interval_tree.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/fixmap.h \
+    $(wildcard include/config/ACPI_APEI_GHES) \
+    $(wildcard include/config/ARM_SDE_INTERFACE) \
+  $HOME/mt6835-mainline/linux/include/asm-generic/fixmap.h \
+  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/por.h \
+  $HOME/mt6835-mainline/linux/include/linux/page_table_check.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/pgtable_uffd.h \
+    $(wildcard include/config/PTE_MARKER_UFFD_WP) \
+  $HOME/mt6835-mainline/build-v619/arch/arm64/include/generated/asm/early_ioremap.h \
+  $HOME/mt6835-mainline/linux/include/asm-generic/early_ioremap.h \
+    $(wildcard include/config/GENERIC_EARLY_IOREMAP) \
+  $HOME/mt6835-mainline/linux/include/asm-generic/io.h \
+    $(wildcard include/config/GENERIC_IOMAP) \
+    $(wildcard include/config/TRACE_MMIO_ACCESS) \
+    $(wildcard include/config/HAS_IOPORT) \
+    $(wildcard include/config/GENERIC_IOREMAP) \
+  $HOME/mt6835-mainline/linux/include/asm-generic/pci_iomap.h \
+    $(wildcard include/config/NO_GENERIC_PCI_IOPORT_MAP) \
+    $(wildcard include/config/GENERIC_PCI_IOMAP) \
+  $HOME/mt6835-mainline/linux/include/linux/logic_pio.h \
+    $(wildcard include/config/INDIRECT_PIO) \
   $HOME/mt6835-mainline/linux/include/linux/regulator/consumer.h \
     $(wildcard include/config/REGULATOR) \
-    $(wildcard include/config/OF) \
   $HOME/mt6835-mainline/linux/include/linux/suspend.h \
     $(wildcard include/config/VT) \
-    $(wildcard include/config/VT_CONSOLE_SLEEP) \
     $(wildcard include/config/SUSPEND) \
     $(wildcard include/config/HIBERNATION) \
     $(wildcard include/config/HIBERNATION_SNAPSHOT_DEV) \
-    $(wildcard include/config/PM_SLEEP) \
     $(wildcard include/config/PM_SLEEP_DEBUG) \
     $(wildcard include/config/PM_AUTOSLEEP) \
   $HOME/mt6835-mainline/linux/include/linux/swap.h \
@@ -1229,11 +1308,9 @@ deps_vegas_cpuoc.o := \
     $(wildcard include/config/DEBUG_PAGE_REF) \
   $HOME/mt6835-mainline/linux/include/linux/memremap.h \
     $(wildcard include/config/PCI_P2PDMA) \
-  $HOME/mt6835-mainline/linux/include/linux/ioport.h \
   $HOME/mt6835-mainline/linux/include/linux/cacheinfo.h \
     $(wildcard include/config/ACPI_PPTT) \
     $(wildcard include/config/ARCH_HAS_CPU_CACHE_ALIASING) \
-  $HOME/mt6835-mainline/linux/include/linux/cpuhplock.h \
   $HOME/mt6835-mainline/linux/include/linux/huge_mm.h \
     $(wildcard include/config/PGTABLE_HAS_HUGE_LEAVES) \
     $(wildcard include/config/PERSISTENT_HUGE_ZERO_FOLIO) \
@@ -1339,52 +1416,10 @@ deps_vegas_cpuoc.o := \
   $HOME/mt6835-mainline/linux/include/linux/kmsan.h \
   $HOME/mt6835-mainline/linux/include/linux/dma-direction.h \
   $HOME/mt6835-mainline/linux/include/linux/highmem-internal.h \
-  $HOME/mt6835-mainline/linux/include/linux/device.h \
-    $(wildcard include/config/GENERIC_MSI_IRQ) \
-    $(wildcard include/config/ENERGY_MODEL) \
-    $(wildcard include/config/PINCTRL) \
-    $(wildcard include/config/ARCH_HAS_DMA_OPS) \
-    $(wildcard include/config/DMA_DECLARE_COHERENT) \
-    $(wildcard include/config/DMA_CMA) \
-    $(wildcard include/config/SWIOTLB) \
-    $(wildcard include/config/SWIOTLB_DYNAMIC) \
-    $(wildcard include/config/ARCH_HAS_SYNC_DMA_FOR_DEVICE) \
-    $(wildcard include/config/ARCH_HAS_SYNC_DMA_FOR_CPU) \
-    $(wildcard include/config/ARCH_HAS_SYNC_DMA_FOR_CPU_ALL) \
-    $(wildcard include/config/DMA_OPS_BYPASS) \
-    $(wildcard include/config/DMA_NEED_SYNC) \
-    $(wildcard include/config/IOMMU_DMA) \
-    $(wildcard include/config/PM) \
-    $(wildcard include/config/DEVTMPFS) \
-  $HOME/mt6835-mainline/linux/include/linux/dev_printk.h \
-  $HOME/mt6835-mainline/linux/include/linux/energy_model.h \
-  $HOME/mt6835-mainline/linux/include/linux/sched/cpufreq.h \
-    $(wildcard include/config/CPU_FREQ) \
-  $HOME/mt6835-mainline/linux/include/linux/sched/topology.h \
-    $(wildcard include/config/SCHED_CLUSTER) \
-    $(wildcard include/config/SCHED_MC) \
-    $(wildcard include/config/CPU_FREQ_GOV_SCHEDUTIL) \
-  $HOME/mt6835-mainline/linux/include/linux/sched/idle.h \
-  $HOME/mt6835-mainline/linux/include/linux/sched/sd_flags.h \
-  $HOME/mt6835-mainline/linux/include/linux/klist.h \
-  $HOME/mt6835-mainline/linux/include/linux/pm.h \
-    $(wildcard include/config/CXL_SUSPEND) \
-    $(wildcard include/config/PM_CLK) \
-    $(wildcard include/config/PM_GENERIC_DOMAINS) \
-  $HOME/mt6835-mainline/linux/include/linux/device/bus.h \
-    $(wildcard include/config/ACPI) \
-  $HOME/mt6835-mainline/linux/include/linux/device/class.h \
-  $HOME/mt6835-mainline/linux/include/linux/device/devres.h \
-    $(wildcard include/config/HAS_IOMEM) \
-  $HOME/mt6835-mainline/linux/include/linux/device/driver.h \
-  $HOME/mt6835-mainline/linux/arch/arm64/include/asm/device.h \
-  $HOME/mt6835-mainline/linux/include/linux/pm_wakeup.h \
   $HOME/mt6835-mainline/linux/include/linux/pagevec.h \
   $HOME/mt6835-mainline/linux/include/linux/bio.h \
     $(wildcard include/config/BLK_DEV_ZONED) \
   $HOME/mt6835-mainline/linux/include/linux/mempool.h \
-  $HOME/mt6835-mainline/linux/include/linux/node.h \
-    $(wildcard include/config/HMEM_REPORTING) \
   $HOME/mt6835-mainline/linux/include/linux/pagemap.h \
   $HOME/mt6835-mainline/linux/include/linux/hugetlb_inline.h \
   $HOME/mt6835-mainline/linux/include/uapi/linux/mempolicy.h \
