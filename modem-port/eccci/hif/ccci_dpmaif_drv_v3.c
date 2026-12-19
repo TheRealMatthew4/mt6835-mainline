@@ -1616,7 +1616,8 @@ int ccci_dpmaif_drv3_init(void)
 	else
 		ops.drv_dl_get_wridx = &drv3_dl_get_wridx;
 
-	if (g_plat_inf == 6985) {
+	/* the 6835 TX status registers sit at the 6985 offsets (SRAM+0xE0) */
+	if (g_plat_inf == 6985 || g_plat_inf == 6835) {
 		ops.drv_ul_get_rwidx = &drv3_ul_get_rwidx_6985;
 		ops.drv_ul_get_rdidx = &drv3_ul_get_rdidx_6985;
 	} else {
