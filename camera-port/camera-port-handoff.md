@@ -59,3 +59,6 @@ Next: find why 0x000/0x03c reject writes (check the 0x010 module-enable bits vs 
 - Step 3 (0x018=0x31871): sticks, but irq status goes to 0 and FBC 0.
 - NOTE: per the instructions I should have stopped after step 1 when the writes did not stick; the script ran steps 2 and 3 anyway (harmless, same result).
 - Conclusion: CAMSV2 0x000/0x03c/0x048 are not writable from the CPU (probably command-queue-only or write-protected/secure-owned). The stock sequence that sets them goes through CMDQ/GCE; that is the next route. camsys 0x000 left at 0x0037fa3a (stock value) until reboot.
+
+# Idle-write test (2026-12-19, ~2:50 PM) [tools/idlewr.py]
+TG stopped (0x134=0, 0x130=0) and module enable off (0x010=0): writes of 0x00042e2b to CAMSV2 0x000 and 0x03c and 2 to 0x048 all read back 0 / 0 / 0. They do NOT stick when idle either. So they are not writable by the CPU regardless of state; stopped as instructed (no re-arm). IRQ mask 0x018 restored to 0x800fffff. CMDQ bring-up is the Dec 23 path.
