@@ -25,3 +25,9 @@ Memory notes: ~/.claude/projects/-home-TheRealMatthew4/memory/phone-camera-mainl
 - On 6.19 the iommu regs are readable/writable, but reg 0x000 ignores writes and always reads 0x7ed00000 (page-table base is locked by firmware/hypervisor), so a hand-built table in our reserved buffer (tools/iommu_test.py) cannot be used. Replaying stock iommu regs + larb MMU_EN=1 + IOVA 0xf3300000 gave no DMA writes and CAMSV2 irq/FBC read 0.
 - Rule: never read RAM at 0x7ed00000 and avoid writing iommu reg 0 (a hang rebooted the phone twice). regdump2.ko (memremap path) is in camera-port/regdump.
 - Open ideas: (1) bypass path, larb MMU_EN=0 plus check iommu 0x008/0x110 bypass bits and larb 0x1010/0x1024 domain bits against stock; (2) find who owns the page table (SMC/hypervisor call in the vendor iommu driver; vendor source not on disk, only dtb) and ask it to map our buffer; (3) check whether IMGO even issues writes (larb13 OSTD/bandwidth counters).
+
+## Update 2026-12-20 ~3 PM (Claude): 5.15 GCE oracle captured
+- Booted stock 5.15 (boot-archvegas.img), streamed OV50D via `vegas-camera-ctl webcam 0 0`, dumped GCE + camera regs, reflashed build103 (6.19 back, cellular turned on again).
+- Dumps: dump/gce_idle_{1e980000,1e990000}.txt, dump/gce_live_*.txt (0x4000 each), dump/live2_*.txt (camera blocks while streaming).
+- 5.15 DT has TWO GCEs: gce@1e980000 (irq 0x11e) and gce@1e990000 (irq 0x11d), both compatible mediatek,mt6835-gce, plus gce_mbox_sec nodes and a cmdq-test node. Camera activity shows on gce@1e990000 (thread regs at 0xb00 region: thread 20 PC/END 0x8717fa0e/0x8717fa1f, 0x300c/0x3010 also changed); 1e980000 barely changed.
+- Next: decode the 1e990000 thread registers, check which thread/events the camera uses, then bring up mainline mtk-cmdq-mailbox for mt6835-gce and replay the CAMSV2 reset/enable writes via a CMDQ packet.
