@@ -20,3 +20,5 @@ wr(0x420,0xc8000000); wr(0x424,0)
 for o in (0xa00,0x010): wr(o,stock[o])      # FBC then module/DMA enable
 wr(0x134,1); time.sleep(.5); st("S2 stock-order arm")
 wr(0x010,rd(0x10)|0x1); wr(0xa00,0x8c03); time.sleep(.5); st("S2b +FBC_NUM=3")
+print("post-arm regs: "+" ".join("%03x=%x"%(o,rd(o)) for o in (0x0,0x3c,0x20,0x30,0x38,0x48,0x400,0x14,0x58,0x5c)))
+print("stock        : 000=42e2b 03c=42e2b 020=0 030=8005 038=1000000 048=2 400=7007e 014=1 058=0 05c=0")
