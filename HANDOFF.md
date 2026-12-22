@@ -47,3 +47,38 @@ On Dec 21, the phone rebooted during low-clock HDOS with audio off, with the log
   - System sleep PM (`pm_test=devices` / `freeze`) with PipeWire `RUNNING` under minimum clocks:
     - Post-resume: `state: RUNNING`, `hw_ptr=114068`, `appl_ptr=117760`, `delay=3692`, `aud_afe hw=Y`.
   - `dmesg` summary across full suite: `aw88395 start success count: 20`, **0 audio errors**.
+
+---
+
+## 2026-12-22 — Display, GPU (Panfrost), and Suspend/Resume Audit & Fixes (`#117`)
+
+### Root Causes Found
+1. **Panfrost GPU PLL & voltage never powered down in `s2idle` (`panfrost_drv.c`, `panfrost_device.c`)**:
+   - `mediatek_mt6835_data` had `.pm_features = 0` (missing `BIT(GPU_PM_CLK_DIS)`), leaving `mfgpll` running 24/7.
+   - Even with `GPU_PM_CLK_DIS`, `panfrost_device_suspend/resume()` used `clk_disable`/`clk_enable`, which is a **no-op** on MediaTek PLLs (`mtk_pll_ops` only implements `.prepare`/`.unprepare`), so software believed `mfgpll` was off while hardware kept it running.
+   - `panfrost_device_resume()` also restored `pfdev->pfdevfreq.fast_rate` (`2000 MHz` overclock OPP on vegas) instead of `current_frequency`, and `panfrost_device_suspend()` left `VGPU` at whatever OPP was last active instead of dropping to min OPP (`390 MHz @ 675 mV`).
+2. **Display / Touch / Backlight lacked system sleep PM (`mt6835-ovl-kms.c`, `focaltech_ft8725.c`, `aw99703_bl.c`)**:
+   - `mt6835-ovl-kms.c` never called `platform_set_drvdata(pdev, drm)` (latent NULL deref in `remove`/`shutdown`/PM) and had no `SYSTEM_SLEEP_PM_OPS`, leaving the 120 Hz `OVL_INT_FME_CPL` (`GIC_SPI 306`) armed during `s2idle`.
+   - `focaltech_ft8725.c` had no `SYSTEM_SLEEP_PM_OPS`, leaving the touch IRQ armed while `mtk_spi` suspended `spi1` clocks.
+   - `aw99703_bl.c` had no `SYSTEM_SLEEP_PM_OPS` to ensure `AW99703_MODE_BL_EN` is off in suspend.
+3. **6 unused multimedia power domains stuck `on` 24/7 (`mt6835-pm-domains.h`)**:
+   - Under `pd_ignore_unused`, `isp_dip1`, `isp_ipe`, `vde0`, `ven0`, `cam_subb`, and `mm_proc_dormant` all powered ON at boot and held `img1_sel` (624 MHz), `ipe_sel` (546 MHz), `vdec_sel` (546 MHz), `venc_sel` (624 MHz), and `mmup_sel` (218 MHz) active 24/7 despite having no drivers.
+4. **Audio `s2idle` runaway DMA fix (`mtk-afe-fe-dai.c`)**:
+   - Caught during real `s2idle` testing: `AFE_DL1_END` is marked volatile so `regcache_sync()` does not restore it on resume, and PipeWire recovers from `s2idle` via `prepare()` + `SNDRV_PCM_TRIGGER_START` (not `RESUME`). Re-applying `mtk_memif_set_addr()` on both `START` and `RESUME` fixed DL1 walking past the 128 KB ring buffer into RAM.
+
+### Changes Built & Flashed
+- Built `#117` (`boot-mainline-v6.19-vegas.img`, flashed to `boot_a` only) + updated `snd-soc-mtk-common.ko` deployed to `/lib/modules/6.19.0-dirty/kernel/sound/soc/mediatek/common/`.
+- Note: Do NOT change `clk_mt6835_reg_mfg_mux_notifier()` to call `clk_enable()` inside `PRE_RATE_CHANGE` (caused a boot deadlock during Panfrost probe on `#115`; kept `clk_prepare_enable(ref->clk)` at probe).
+
+### Verification Receipts (`#117`)
+- **Power domains (`pm_genpd_summary`)**: all 6 unused multimedia domains (`mm_proc_dormant`, `cam_subb`, `ven0`, `vde0`, `isp_ipe`, `isp_dip1`) are now **`off-0`**; `img1_sel`, `ipe_sel`, `vdec_sel`, `venc_sel`, `mmup_sel` all `enable_count=0`.
+- **3 consecutive real `s2idle` cycles (`vegas-sleeptest-619 10 3`) with PipeWire `RUNNING`**:
+  - Cycle 1, 2, 3: all `rc=0`, `success=1 fail=0`, `display reset ok, try 1`, `root fs ok: yes`.
+  - `mt6835-ovl-kms`: `suspend` 7 µs, `resume` 6–7 µs, `0` errors.
+  - `panfrost 13000000.gpu`: `suspend` 21 µs, `resume` 41–43 µs, `0` faults.
+  - **0 errors** across all 3 cycles (`hw_ptr`, `dma_bytes`, `irq status`, `pll lock`, `panfrost`, `ovl-kms`, `ft8725`, `aw99703`, `Oops`, `BUG`).
+- **Post-3×-`s2idle` audio & low-clock GPU DVFS (`cpu0=650 MHz`, `cpu6` capped `700 MHz`)**:
+  - PipeWire 48 kHz playback: `state: RUNNING`, `hw_ptr=53888`, `appl_ptr=58368`, `delay=4480`, `aw88395 4-0034 & 4-0035: start success`, **0 errors**.
+  - GPU DVFS: `390 -> 700 -> 1100 -> 390 MHz` (`675..900 mV`), **0 faults**.
+- **Remaining overnight drain note**: Stage-1 display (`disp` + `mm_infra` + bootloader DSI0/LCD glass) and `cam_main`/`cam_suba` (`MTK_SCPD_ALWAYS_ON`) remain powered during `s2idle` until full DSI/panel power-off/re-init (stage-2 DRM) is implemented. Unplugged overnight drain can be measured via `/usr/local/sbin/vegas-battest`.
+
