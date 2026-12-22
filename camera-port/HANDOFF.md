@@ -53,5 +53,6 @@ Memory notes: ~/.claude/projects/-home-TheRealMatthew4/memory/phone-camera-mainl
     2. `0x1a0922d0` (`CAMSV_TG_PATH_CFG`): reset default `0x000c0010` shifted 10-bit pixels left by 2 bits (4x black-level offset -> hazy shadows + rainbow highlight wraparound). Setting **`0x2D0 = 0x000E0010`** restores LSB-aligned 10-bit pixels.
     3. `0x1a092418` (`IMGO_SPECIAL_FUN_EN`): set **`0x418 = 0x61000000`** to match 5.15.
 - **Verified on `#114` after reboot**:
-  - Front (`vegas-cam-ctl run 1`, S5KKDS `3280x2460` GRBG) and Rear (`vegas-cam-ctl run 0`, OV08D `3264x2448` RGGB) both capture full `2448`-row (`9,987,840`-byte) frames with `0` IOMMU faults and `0` vblank timeouts.
+  - Front (`vegas-cam-ctl run 1`, S5KKDS `3280x2460` GRBG) and Rear (`vegas-cam-ctl run 0`, OV50D `4096x3072` GRBG via `ov50d.py` on `i2c-6` + SENINF4 port 2 `setup 2 4 0 0x2b 4096 3072 2 2 10 760800000`) both capture full frames with `0` IOMMU faults and `0` vblank timeouts.
+  - `vegas-cam-stream.c` + `vegas-cam-ctl.py` stream `1224x1632` live V4L2 preview and capture full-resolution demosaiced JPEGs (`3072x4096` 12.6 MP on OV50D rear, `2448x3264` 8 MP on S5KKDS front) on `SIGUSR1`.
   - Capture a JPEG over V4L2: `vegas-cam-ctl run 1 & sleep 4; ffmpeg -loglevel error -f v4l2 -i /dev/video10 -frames:v 1 -y /tmp/out.jpg; vegas-cam-ctl stop`.

@@ -15,6 +15,7 @@ grep -q "^v4l2loopback " /proc/modules      || insmod $L/v4l2loopback.ko video_n
 echo 1 > /sys/devices/platform/camera-power/camsys_on
 
 if [ "$CAM" = "front" ] || [ "$CAM" = "1" ]; then
+    echo 0 > /sys/devices/platform/camera-power/cam0_power
     echo 0 > /sys/devices/platform/camera-power/cam2_power
     echo 1 > /sys/devices/platform/camera-power/cam1_power
     sleep 0.1
@@ -26,12 +27,13 @@ if [ "$CAM" = "front" ] || [ "$CAM" = "1" ]; then
     exec /usr/local/bin/vegas-cam-stream /dev/video10 grbg
 else
     echo 0 > /sys/devices/platform/camera-power/cam1_power
-    echo 1 > /sys/devices/platform/camera-power/cam2_power
+    echo 0 > /sys/devices/platform/camera-power/cam2_power
+    echo 1 > /sys/devices/platform/camera-power/cam0_power
     sleep 0.1
-    /usr/local/bin/ov08d.py init
-    /usr/local/bin/ov08d.py stop
-    echo "setup 1 2 0 0x2b 3264 2448 2 2 10 288000000" > /sys/kernel/debug/vegas-seninf/cmd || true
-    /usr/local/bin/ov08d.py start
+    /usr/local/bin/ov50d.py init
+    /usr/local/bin/ov50d.py stop
+    echo "setup 2 4 0 0x2b 4096 3072 2 2 10 760800000" > /sys/kernel/debug/vegas-seninf/cmd || true
+    /usr/local/bin/ov50d.py start
     echo "rear" > /run/vegas-cam-active
-    exec /usr/local/bin/vegas-cam-stream /dev/video10 rggb
+    exec /usr/local/bin/vegas-cam-stream /dev/video10 ov50d
 fi
