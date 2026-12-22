@@ -34,10 +34,8 @@ case "$state" in
     : > "$mark"
     notify-send -t 4000 "Camera" "Starting front camera…" 2>/dev/null
     if sudo -n /usr/local/sbin/vegas-camsvc on >/dev/null 2>&1; then
-      /usr/local/bin/vegas-cam-zoom show 2>/dev/null || true
       notify-send -t 3000 "Camera" "Front camera on: programs can use “Phone camera”" 2>/dev/null
     else
-      /usr/local/bin/vegas-cam-zoom hide 2>/dev/null || true
       notify-send "Camera" "Could not start the camera" 2>/dev/null
     fi
     rm -f "$mark" ;;
@@ -63,6 +61,5 @@ case "$state" in
   wide)
     rm -f "$mark"
     sudo -n /usr/local/sbin/vegas-camsvc off >/dev/null 2>&1
-    /usr/local/bin/vegas-cam-zoom hide 2>/dev/null || true
     echo front > "$f" ;;
 esac
