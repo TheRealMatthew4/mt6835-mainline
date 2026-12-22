@@ -458,16 +458,16 @@ static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
 
 static void build_tone_lut(uint8_t lut[1024], float gain) {
     for (int i = 0; i < 1024; i++) {
-        float x = (float)i * gain * 1.42f / 959.0f;
+        float x = (float)i * gain * 1.68f / 959.0f;
         float y = x / (1.0f + 0.14f * x);
         if (y > 1.0f) y = 1.0f;
         float g = (y <= 0.0031308f) ? (12.92f * y) : (1.055f * powf(y, 1.0f / 2.4f) - 0.055f);
         /* Pull milky shadow veil down to match 5.15 deep blacks (p5 ~ 17) */
-        g = (g - 0.045f) / 0.955f;
+        g = (g - 0.048f) / 0.952f;
         if (g < 0.0f) g = 0.0f;
         if (g > 1.0f) g = 1.0f;
         g = g * g * (3.0f - 2.0f * g) * 0.55f + g * 0.45f;
-        lut[i] = clamp_u8((int)(g * 252.0f + 0.5f));
+        lut[i] = clamp_u8((int)(g * 253.0f + 0.5f));
     }
 }
 
@@ -616,7 +616,7 @@ int main(int argc, char **argv) {
         if (ae_cnt > 50) {
             float center_g = (float)ae_sum / (float)ae_cnt;
             float clip_frac = tot_cnt ? ((float)clip_cnt / (float)tot_cnt) : 0.0f;
-            float target = (clip_frac > 0.06f) ? 210.0f : 310.0f;
+            float target = (clip_frac > 0.06f) ? 210.0f : 350.0f;
             float ratio = target / (center_g > 2.0f ? center_g : 2.0f);
             if (ratio > 1.50f) ratio = 1.50f;
             if (ratio < 0.55f) ratio = 0.55f;
