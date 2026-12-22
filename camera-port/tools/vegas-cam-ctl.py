@@ -9,7 +9,7 @@ import threading
 import time
 
 OUT_DIR = "/var/lib/android-data/local/camera-out"
-W, H = 1224, 1632
+W, H = 768, 1024
 RGB_SIZE = W * H * 3
 YUV_SIZE = W * H * 3 // 2
 
