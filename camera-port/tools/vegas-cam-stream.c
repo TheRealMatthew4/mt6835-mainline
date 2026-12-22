@@ -33,7 +33,7 @@ static int g_src_w = 3264;
 static int g_src_h = 2448;
 static int g_src_stride = 4080;
 static int g_bl = 64;
-static int g_ccm[9] = { 380, -96, -28,  -48, 344, -40,  -16, -92, 364 };
+static int g_ccm[9] = { 408, -112, -40,  -56, 360, -48,  -20, -104, 380 };
 
 static float read_zoom(void) {
     FILE *f = fopen("/run/vegas-cam-zoom", "r");
@@ -458,13 +458,15 @@ static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
 
 static void build_tone_lut(uint8_t lut[1024], float gain) {
     for (int i = 0; i < 1024; i++) {
-        float x = (float)i * gain * 1.38f / 959.0f;
-        float y = x / (1.0f + 0.15f * x);
+        float x = (float)i * gain * 1.42f / 959.0f;
+        float y = x / (1.0f + 0.14f * x);
         if (y > 1.0f) y = 1.0f;
         float g = (y <= 0.0031308f) ? (12.92f * y) : (1.055f * powf(y, 1.0f / 2.4f) - 0.055f);
+        /* Pull milky shadow veil down to match 5.15 deep blacks (p5 ~ 17) */
+        g = (g - 0.045f) / 0.955f;
         if (g < 0.0f) g = 0.0f;
         if (g > 1.0f) g = 1.0f;
-        g = g * g * (3.0f - 2.0f * g) * 0.50f + g * 0.50f;
+        g = g * g * (3.0f - 2.0f * g) * 0.55f + g * 0.45f;
         lut[i] = clamp_u8((int)(g * 252.0f + 0.5f));
     }
 }
@@ -593,8 +595,8 @@ int main(int argc, char **argv) {
             clip_cnt += pt[i].clip_cnt; tot_cnt += pt[i].tot_cnt;
         }
 
-        float warm_r = (sens == SENS_OV08D) ? 1.04f : 1.18f;
-        float warm_b = (sens == SENS_OV08D) ? 0.97f : 0.98f;
+        float warm_r = (sens == SENS_OV08D) ? 1.04f : 1.21f;
+        float warm_b = (sens == SENS_OV08D) ? 0.97f : 0.92f;
         if (hi_cnt > 120) {
             float tr = ((float)hi_g / (float)hi_r) * warm_r;
             float tb = ((float)hi_g / (float)hi_b) * warm_b;
