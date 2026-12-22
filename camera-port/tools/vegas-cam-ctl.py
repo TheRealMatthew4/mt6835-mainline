@@ -91,6 +91,11 @@ def save_fullres_jpeg(path):
 
 
 def cmd_run(cam="0"):
+    try:
+        with open("/run/vegas-cam-zoom", "w") as f:
+            f.write("1.0\n")
+    except OSError:
+        pass
     if not ensure_stream(cam):
         sys.stdout.write("E Mainline camera stream failed to start\n")
         sys.stdout.flush()
@@ -133,7 +138,15 @@ def cmd_run(cam="0"):
                 if ok:
                     sys.stdout.write(f"S {name}\n")
                     sys.stdout.flush()
-            # zoom / display acknowledged
+            elif op == "zoom" and len(parts) >= 2:
+                try:
+                    z = max(1.0, min(4.0, float(parts[1])))
+                    with open("/run/vegas-cam-zoom.tmp", "w") as f:
+                        f.write(f"{z:.3f}\n")
+                    os.replace("/run/vegas-cam-zoom.tmp", "/run/vegas-cam-zoom")
+                except Exception:
+                    pass
+            # display acknowledged
 
     threading.Thread(target=stdin_loop, daemon=True).start()
 
