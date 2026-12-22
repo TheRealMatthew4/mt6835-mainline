@@ -76,7 +76,7 @@ def save_fullres_jpeg(path):
                 pass
             p = subprocess.run(
                 ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                 "-s", dim, "-i", snap, "-vf", "unsharp=5:5:0.7:5:5:0.0", "-q:v", "2", path],
+                 "-s", dim, "-i", snap, "-vf", "hqdn3d=1.5:1.5:0:0,unsharp=5:5:0.6:5:5:0.0", "-q:v", "2", path],
             )
             try:
                 os.unlink(snap)
