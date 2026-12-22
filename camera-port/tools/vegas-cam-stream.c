@@ -32,6 +32,8 @@ enum sensor_type { SENS_OV08D = 0, SENS_S5KKDS = 1, SENS_OV50D = 2 };
 static int g_src_w = 3264;
 static int g_src_h = 2448;
 static int g_src_stride = 4080;
+static int g_bl = 64;
+static int g_ccm[9] = { 380, -96, -28,  -48, 344, -40,  -16, -92, 364 };
 
 static float read_zoom(void) {
     FILE *f = fopen("/run/vegas-cam-zoom", "r");
@@ -189,20 +191,22 @@ static inline uint8_t clamp_u8(int v) {
 static inline void isp_pixel(int r_raw, int g_raw, int b_raw,
                              int rg_fp, int bg_fp, const uint8_t lut[1024],
                              int *r_out, int *g_out, int *b_out) {
-    int rn = r_raw > 76 ? r_raw - 76 : 0;
-    int gn = g_raw > 76 ? g_raw - 76 : 0;
-    int bn = b_raw > 76 ? b_raw - 76 : 0;
+    int bl = g_bl;
+    int ceil_v = 1023 - bl;
+    int rn = r_raw > bl ? r_raw - bl : 0;
+    int gn = g_raw > bl ? g_raw - bl : 0;
+    int bn = b_raw > bl ? b_raw - bl : 0;
 
     int r_lin = (rn * rg_fp) >> 8;
     int g_lin = gn;
     int b_lin = (bn * bg_fp) >> 8;
-    if (r_lin > 947) r_lin = 947;
-    if (g_lin > 947) g_lin = 947;
-    if (b_lin > 947) b_lin = 947;
+    if (r_lin > ceil_v) r_lin = ceil_v;
+    if (g_lin > ceil_v) g_lin = ceil_v;
+    if (b_lin > ceil_v) b_lin = ceil_v;
 
-    int r_c = (474 * r_lin - 179 * g_lin - 39 * b_lin) >> 8;
-    int g_c = (-90 * r_lin + 422 * g_lin - 76 * b_lin) >> 8;
-    int b_c = (-26 * r_lin - 166 * g_lin + 448 * b_lin) >> 8;
+    int r_c = (g_ccm[0] * r_lin + g_ccm[1] * g_lin + g_ccm[2] * b_lin) >> 8;
+    int g_c = (g_ccm[3] * r_lin + g_ccm[4] * g_lin + g_ccm[5] * b_lin) >> 8;
+    int b_c = (g_ccm[6] * r_lin + g_ccm[7] * g_lin + g_ccm[8] * b_lin) >> 8;
     if (r_c < 0) r_c = 0; else if (r_c > 1023) r_c = 1023;
     if (g_c < 0) g_c = 0; else if (g_c > 1023) g_c = 1023;
     if (b_c < 0) b_c = 0; else if (b_c > 1023) b_c = 1023;
@@ -276,9 +280,10 @@ static void *prev_worker(void *arg) {
             }
 
             if (do_stats && (ox & 1) == 0) {
-                int rn = r_raw > 76 ? r_raw - 76 : 0;
-                int gn = g_raw > 76 ? g_raw - 76 : 0;
-                int bn = b_raw > 76 ? b_raw - 76 : 0;
+                int bl = g_bl;
+                int rn = r_raw > bl ? r_raw - bl : 0;
+                int gn = g_raw > bl ? g_raw - bl : 0;
+                int bn = b_raw > bl ? b_raw - bl : 0;
                 if (gn > 10 && g_raw < 900 && r_raw < 900 && b_raw < 900) {
                     sum_r += (uint64_t)rn;
                     sum_g += (uint64_t)gn;
@@ -475,6 +480,14 @@ int main(int argc, char **argv) {
         g_src_w = 4096;
         g_src_h = 3072;
         g_src_stride = 5120;
+        g_bl = 64;
+    } else if (sens == SENS_S5KKDS) {
+        g_bl = 64;
+    } else {
+        /* OV08D wide: slightly stronger green separation & black floor */
+        g_bl = 72;
+        int ov08d_ccm[9] = { 440, -148, -36,  -72, 392, -64,  -20, -136, 412 };
+        memcpy(g_ccm, ov08d_ccm, sizeof(g_ccm));
     }
     int is_grbg = (sens == SENS_S5KKDS || sens == SENS_OV50D);
     signal(SIGINT, on_sig);
@@ -580,18 +593,20 @@ int main(int argc, char **argv) {
             clip_cnt += pt[i].clip_cnt; tot_cnt += pt[i].tot_cnt;
         }
 
+        float warm_r = (sens == SENS_OV08D) ? 1.04f : 1.12f;
+        float warm_b = (sens == SENS_OV08D) ? 0.97f : 0.94f;
         if (hi_cnt > 120) {
-            float tr = (float)hi_g / (float)hi_r;
-            float tb = (float)hi_g / (float)hi_b;
-            if (tr < 0.9f) tr = 0.9f; else if (tr > 2.4f) tr = 2.4f;
-            if (tb < 0.9f) tb = 0.9f; else if (tb > 2.4f) tb = 2.4f;
+            float tr = ((float)hi_g / (float)hi_r) * warm_r;
+            float tb = ((float)hi_g / (float)hi_b) * warm_b;
+            if (tr < 1.05f) tr = 1.05f; else if (tr > 2.6f) tr = 2.6f;
+            if (tb < 0.85f) tb = 0.85f; else if (tb > 2.4f) tb = 2.4f;
             r_gain = r_gain * 0.70f + tr * 0.30f;
             b_gain = b_gain * 0.70f + tb * 0.30f;
         } else if (wb_cnt > 50) {
-            float tr = (float)sum_g / (float)sum_r;
-            float tb = (float)sum_g / (float)sum_b;
-            if (tr < 1.0f) tr = 1.0f; else if (tr > 2.2f) tr = 2.2f;
-            if (tb < 1.0f) tb = 1.0f; else if (tb > 2.2f) tb = 2.2f;
+            float tr = ((float)sum_g / (float)sum_r) * warm_r;
+            float tb = ((float)sum_g / (float)sum_b) * warm_b;
+            if (tr < 1.10f) tr = 1.10f; else if (tr > 2.6f) tr = 2.6f;
+            if (tb < 0.85f) tb = 0.85f; else if (tb > 2.4f) tb = 2.4f;
             r_gain = r_gain * 0.80f + tr * 0.20f;
             b_gain = b_gain * 0.80f + tb * 0.20f;
         }
@@ -599,7 +614,7 @@ int main(int argc, char **argv) {
         if (ae_cnt > 50) {
             float center_g = (float)ae_sum / (float)ae_cnt;
             float clip_frac = tot_cnt ? ((float)clip_cnt / (float)tot_cnt) : 0.0f;
-            float target = (clip_frac > 0.08f) ? 210.0f : 250.0f;
+            float target = (clip_frac > 0.08f) ? 210.0f : 275.0f;
             float ratio = target / (center_g > 2.0f ? center_g : 2.0f);
             if (ratio > 1.50f) ratio = 1.50f;
             if (ratio < 0.55f) ratio = 0.55f;
