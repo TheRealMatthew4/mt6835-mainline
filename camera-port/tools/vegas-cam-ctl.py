@@ -26,7 +26,8 @@ def active_cam():
 
 
 def ensure_stream(cam="rear"):
-    want = "front" if str(cam) in ("1", "front") else "rear"
+    s = str(cam)
+    want = "front" if s in ("1", "front") else ("wide" if s in ("2", "wide") else "rear")
     if is_streaming() and active_cam() != want:
         subprocess.run(["pkill", "-f", "/usr/local/bin/[v]egas-cam-stream"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(20):
