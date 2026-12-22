@@ -45,15 +45,41 @@ def ensure_stream(cam="rear"):
     return False
 
 
-def save_jpeg(rgb_bytes, path):
+def save_jpeg(rgb_bytes, path, w=W, h=H):
     p = subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-         "-s", f"{W}x{H}", "-i", "-", "-vf", "unsharp=5:5:0.8:5:5:0.0", "-q:v", "2", path],
+         "-s", f"{w}x{h}", "-i", "-", "-vf", "unsharp=5:5:0.8:5:5:0.0", "-q:v", "2", path],
         input=rgb_bytes,
     )
     if p.returncode == 0:
         shutil.chown(path, "alarm", "alarm")
         return True
+    return False
+
+
+def save_fullres_jpeg(path):
+    snap = "/run/vegas-cam-snap.rgb"
+    try:
+        os.unlink(snap)
+    except OSError:
+        pass
+    if subprocess.run(["pkill", "-USR1", "-f", "/usr/local/bin/[v]egas-cam-stream"], stdout=subprocess.DEVNULL).returncode != 0:
+        return False
+    for _ in range(60):
+        if os.path.exists(snap):
+            p = subprocess.run(
+                ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                 "-s", "2448x3264", "-i", snap, "-vf", "unsharp=5:5:0.7:5:5:0.0", "-q:v", "2", path],
+            )
+            try:
+                os.unlink(snap)
+            except OSError:
+                pass
+            if p.returncode == 0:
+                shutil.chown(path, "alarm", "alarm")
+                return True
+            return False
+        time.sleep(0.05)
     return False
 
 
@@ -91,9 +117,13 @@ def cmd_run(cam="0"):
                 break
             elif op == "shot" and len(parts) >= 2:
                 name = os.path.basename(parts[1])
-                with state["lock"]:
-                    f = state["frame"]
-                if f and save_jpeg(f, os.path.join(OUT_DIR, name)):
+                dst = os.path.join(OUT_DIR, name)
+                ok = save_fullres_jpeg(dst)
+                if not ok:
+                    with state["lock"]:
+                        f = state["frame"]
+                    ok = bool(f and save_jpeg(f, dst))
+                if ok:
                     sys.stdout.write(f"S {name}\n")
                     sys.stdout.flush()
             # zoom / display acknowledged

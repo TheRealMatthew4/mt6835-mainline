@@ -27,7 +27,9 @@
 #define OUT_SIZE    (OUT_Y_SIZE + 2 * OUT_UV_SIZE)
 
 static volatile int running = 1;
+static volatile int snap_req = 0;
 static void on_sig(int sig) { (void)sig; running = 0; }
+static void on_snap(int sig) { (void)sig; snap_req = 1; }
 
 static inline void wr32(volatile uint32_t *base, uint32_t off, uint32_t val) {
     base[off >> 2] = val;
@@ -145,6 +147,114 @@ static inline uint8_t clamp_u8(int v) {
     return v < 0 ? 0 : (v > 255 ? 255 : (uint8_t)v);
 }
 
+static inline void isp_pixel(int r_raw, int g_raw, int b_raw,
+                             int rg_fp, int bg_fp, const uint8_t lut[1024],
+                             int *r_out, int *g_out, int *b_out) {
+    int rn = r_raw > 76 ? r_raw - 76 : 0;
+    int gn = g_raw > 76 ? g_raw - 76 : 0;
+    int bn = b_raw > 76 ? b_raw - 76 : 0;
+
+    int r_lin = (rn * rg_fp) >> 8;
+    int g_lin = gn;
+    int b_lin = (bn * bg_fp) >> 8;
+    if (r_lin > 947) r_lin = 947;
+    if (g_lin > 947) g_lin = 947;
+    if (b_lin > 947) b_lin = 947;
+
+    int r_c = (474 * r_lin - 179 * g_lin - 39 * b_lin) >> 8;
+    int g_c = (-90 * r_lin + 422 * g_lin - 76 * b_lin) >> 8;
+    int b_c = (-26 * r_lin - 166 * g_lin + 448 * b_lin) >> 8;
+    if (r_c < 0) r_c = 0; else if (r_c > 1023) r_c = 1023;
+    if (g_c < 0) g_c = 0; else if (g_c > 1023) g_c = 1023;
+    if (b_c < 0) b_c = 0; else if (b_c > 1023) b_c = 1023;
+
+    *r_out = lut[r_c];
+    *g_out = lut[g_c];
+    *b_out = lut[b_c];
+}
+
+static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
+                              int rg_fp, int bg_fp, const uint8_t lut[1024]) {
+    uint16_t *bayer = malloc((size_t)SRC_W * SRC_H * sizeof(uint16_t));
+    uint8_t *rgb = malloc((size_t)SRC_W * SRC_H * 3);
+    uint8_t row_buf[SRC_STRIDE] __attribute__((aligned(16)));
+    if (!bayer || !rgb) {
+        free(bayer);
+        free(rgb);
+        return;
+    }
+
+    for (int y = 0; y < SRC_H; y++) {
+        memcpy(row_buf, hw_buf + (size_t)y * SRC_STRIDE, SRC_STRIDE);
+        uint16_t *dst = bayer + (size_t)y * SRC_W;
+        for (int x = 0; x < SRC_W; x += 4) {
+            int boff = (x >> 2) * 5;
+            uint64_t w = (uint64_t)row_buf[boff] | ((uint64_t)row_buf[boff+1]<<8) |
+                         ((uint64_t)row_buf[boff+2]<<16) | ((uint64_t)row_buf[boff+3]<<24) |
+                         ((uint64_t)row_buf[boff+4]<<32);
+            dst[x]     = (uint16_t)(w & 0x3FF);
+            dst[x + 1] = (uint16_t)((w >> 10) & 0x3FF);
+            dst[x + 2] = (uint16_t)((w >> 20) & 0x3FF);
+            dst[x + 3] = (uint16_t)((w >> 30) & 0x3FF);
+        }
+    }
+
+    /* Bilinear Bayer demosaic + 90 deg CW rotation -> 2448x3264 RGB24 */
+    for (int y = 0; y < SRC_H; y++) {
+        int ym = y ? y - 1 : 1;
+        int yp = (y < SRC_H - 1) ? y + 1 : SRC_H - 2;
+        const uint16_t *rm = bayer + (size_t)ym * SRC_W;
+        const uint16_t *rc = bayer + (size_t)y * SRC_W;
+        const uint16_t *rp = bayer + (size_t)yp * SRC_W;
+        int dx = SRC_H - 1 - y;
+
+        for (int x = 0; x < SRC_W; x++) {
+            int xm = x ? x - 1 : 1;
+            int xp = (x < SRC_W - 1) ? x + 1 : SRC_W - 2;
+            int c = rc[x];
+            int h = (rc[xm] + rc[xp]) >> 1;
+            int v = (rm[x] + rp[x]) >> 1;
+            int hv = (rc[xm] + rc[xp] + rm[x] + rp[x]) >> 2;
+            int diag = (rm[xm] + rm[xp] + rp[xm] + rp[xp]) >> 2;
+
+            int r_raw, g_raw, b_raw;
+            int p = ((y & 1) << 1) | (x & 1);
+            if (is_grbg) {
+                if (p == 0)      { r_raw = h;    g_raw = c;  b_raw = v; }
+                else if (p == 1) { r_raw = c;    g_raw = hv; b_raw = diag; }
+                else if (p == 2) { r_raw = diag; g_raw = hv; b_raw = c; }
+                else             { r_raw = v;    g_raw = c;  b_raw = h; }
+            } else {
+                if (p == 0)      { r_raw = c;    g_raw = hv; b_raw = diag; }
+                else if (p == 1) { r_raw = h;    g_raw = c;  b_raw = v; }
+                else if (p == 2) { r_raw = v;    g_raw = c;  b_raw = h; }
+                else             { r_raw = diag; g_raw = hv; b_raw = c; }
+            }
+
+            int r, g, b;
+            isp_pixel(r_raw, g_raw, b_raw, rg_fp, bg_fp, lut, &r, &g, &b);
+            size_t o = ((size_t)x * SRC_H + dx) * 3;
+            rgb[o] = (uint8_t)r;
+            rgb[o + 1] = (uint8_t)g;
+            rgb[o + 2] = (uint8_t)b;
+        }
+    }
+
+    FILE *fp = fopen("/run/vegas-cam-snap.rgb.tmp", "wb");
+    if (fp) {
+        size_t total = (size_t)SRC_W * SRC_H * 3;
+        if (fwrite(rgb, 1, total, fp) == total) {
+            fclose(fp);
+            rename("/run/vegas-cam-snap.rgb.tmp", "/run/vegas-cam-snap.rgb");
+        } else {
+            fclose(fp);
+            unlink("/run/vegas-cam-snap.rgb.tmp");
+        }
+    }
+    free(bayer);
+    free(rgb);
+}
+
 static void build_tone_lut(uint8_t lut[1024], float gain) {
     for (int i = 0; i < 1024; i++) {
         /* Input is black-subtracted, WB'd, clamped, and linear-CCM'd in 0..1023 */
@@ -167,6 +277,7 @@ int main(int argc, char **argv) {
     int is_grbg = (argc > 2 && strcmp(argv[2], "grbg") == 0);
     signal(SIGINT, on_sig);
     signal(SIGTERM, on_sig);
+    signal(SIGUSR1, on_snap);
 
     int mem_fd = open("/dev/mem", O_RDWR | O_SYNC);
     if (mem_fd < 0) { perror("open /dev/mem"); return 1; }
@@ -283,25 +394,8 @@ int main(int argc, char **argv) {
                         ae_cnt++;
                     }
 
-                    /* White balance in linear space, clamped to sensor ceiling so clipped highlights stay pure white */
-                    int r_lin = (rn * rg_fp) >> 8;
-                    int g_lin = gn;
-                    int b_lin = (bn * bg_fp) >> 8;
-                    if (r_lin > 947) r_lin = 947;
-                    if (g_lin > 947) g_lin = 947;
-                    if (b_lin > 947) b_lin = 947;
-
-                    /* 3x3 CCM in LINEAR space before gamma (row sums = 256 -> neutral white preserved) */
-                    int r_c = (474 * r_lin - 179 * g_lin - 39 * b_lin) >> 8;
-                    int g_c = (-90 * r_lin + 422 * g_lin - 76 * b_lin) >> 8;
-                    int b_c = (-26 * r_lin - 166 * g_lin + 448 * b_lin) >> 8;
-                    if (r_c < 0) r_c = 0; else if (r_c > 1023) r_c = 1023;
-                    if (g_c < 0) g_c = 0; else if (g_c > 1023) g_c = 1023;
-                    if (b_c < 0) b_c = 0; else if (b_c > 1023) b_c = 1023;
-
-                    int r = lut[r_c];
-                    int g = lut[g_c];
-                    int b = lut[b_c];
+                    int r, g, b;
+                    isp_pixel(r_raw, g_raw, b_raw, rg_fp, bg_fp, lut, &r, &g, &b);
 
                     int dy = ox + q;
                     y_plane[dy * OUT_W + dx] = clamp_u8(((66 * r + 129 * g + 25 * b + 128) >> 8) + 16);
@@ -368,6 +462,11 @@ int main(int argc, char **argv) {
                     build_tone_lut(lut, dig_gain);
                 }
             }
+        }
+
+        if (snap_req) {
+            snap_req = 0;
+            save_fullres_snap(buf, is_grbg, rg_fp, bg_fp, lut);
         }
 
         if (write(vfd, yuv, OUT_SIZE) < 0 && errno != EAGAIN) {
