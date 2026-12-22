@@ -25,6 +25,17 @@ if [ "$CAM" = "front" ] || [ "$CAM" = "1" ]; then
     /usr/local/bin/s5kkds.py start
     echo "front" > /run/vegas-cam-active
     exec /usr/local/bin/vegas-cam-stream /dev/video10 grbg
+elif [ "$CAM" = "wide" ] || [ "$CAM" = "2" ]; then
+    echo 0 > /sys/devices/platform/camera-power/cam0_power
+    echo 0 > /sys/devices/platform/camera-power/cam1_power
+    echo 1 > /sys/devices/platform/camera-power/cam2_power
+    sleep 0.1
+    /usr/local/bin/ov08d.py init
+    /usr/local/bin/ov08d.py stop
+    echo "setup 1 2 0 0x2b 3264 2448 2 2 10 288000000" > /sys/kernel/debug/vegas-seninf/cmd || true
+    /usr/local/bin/ov08d.py start
+    echo "wide" > /run/vegas-cam-active
+    exec /usr/local/bin/vegas-cam-stream /dev/video10 rggb
 else
     echo 0 > /sys/devices/platform/camera-power/cam1_power
     echo 0 > /sys/devices/platform/camera-power/cam2_power
