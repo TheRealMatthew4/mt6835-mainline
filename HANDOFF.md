@@ -82,3 +82,32 @@ On Dec 21, the phone rebooted during low-clock HDOS with audio off, with the log
   - GPU DVFS: `390 -> 700 -> 1100 -> 390 MHz` (`675..900 mV`), **0 faults**.
 - **Remaining overnight drain note**: Stage-1 display (`disp` + `mm_infra` + bootloader DSI0/LCD glass) and `cam_main`/`cam_suba` (`MTK_SCPD_ALWAYS_ON`) remain powered during `s2idle` until full DSI/panel power-off/re-init (stage-2 DRM) is implemented. Unplugged overnight drain can be measured via `/usr/local/sbin/vegas-battest`.
 
+---
+
+## 2026-12-22 — Stage-2 Display Power-Off & Dynamic Camera Power Domains (`#124`)
+
+### Changes Implemented
+1. **Dynamic `cam_main` / `cam_suba` and `disp` / `mm_infra` power domains (`mt6835-pm-domains.h`, `clk-mt6835-mmsys.c`, `mt6835.dtsi`, `mt6835-motorola-vegas.dts`)**:
+   - Changed `MT6835_POWER_DOMAIN_CAM_MAIN` and `CAM_SUBA` from `MTK_SCPD_ALWAYS_ON` to `MTK_SCPD_KEEP_DEFAULT_OFF`, and moved `camera_power` DT `power-domains` to `<&scpsys MT6835_POWER_DOMAIN_CAM_SUBA>`.
+   - Removed `MTK_SCPD_ALWAYS_ON` from `MT6835_POWER_DOMAIN_DISP` and `MM_INFRA`, and removed `CLK_IS_CRITICAL` from `CLK_MM_SMI_IOMMU`.
+   - Ported `mediatek,mt6835-mdpsys_config` (`0x1f000000`) clocks into `clk-mt6835-mmsys.c` and added `CLK_MM_SMI_IOMMU` (`"disp-1"`) and `CLK_MDP_SMI0` (`"mdp_lp-0"`) to `power-domain@MT6835_POWER_DOMAIN_DISP` so `scpsys_bus_protect_enable(disp)` ACKs `MT6835_TOP_AXI_PROT_EN_MMSYS_STA_0_DISP` (`BIT(0)|BIT(1)|BIT(18)`) cleanly on power-off.
+2. **Stage-2 display suspend/resume (`mt6835-ovl-kms.c`)**:
+   - Snapshots all active bootloader display blocks (`mmsys`, `ovl1_2l`, `ovl0`, `rdma0`, `c3d0`, `color0`, `ccorr0`, `aal0`, `gamma0`, `postmask0`, `dither0`, `dsc0`, `dsi0`, `mutex0`, `mipi_tx0`, `smi_comm` `0x1e801000`, `larb0` `0x14021000`, `larb1` `0x14022000`) plus `mminfra_cfg` (`0x1e800000`) CG0/CG1 at probe, and links `display` -> `lcd_bias` (`i2c6 @ 0x3e`) via `device_link_add(..., DL_FLAG_STATELESS)`.
+   - On suspend: stops `MUTEX0`/`OVL`/`RDMA0`/`DSI0`, sends FT8725 DCS `0x28` + `0x10`, pulls `reset_gpio` (GPIO 86) low and disables `OCP2138` bias (`biasn` GPIO 124 -> `biasp` GPIO 150), unprepares `mipi_tx0` PLL, disables display clocks, and calls `pm_runtime_force_suspend()` so `disp` and `mm_infra` power off.
+   - On resume: `pm_runtime_force_resume()`, enables display clocks, powers on `OCP2138` bias + I2C (`0x00=0x0f, 0x01=0x0f, 0x03=0x33`) + reset pulse, prepares `mipi_tx0` PLL, restores `mminfra_cfg`/`mmsys` CGs (`CLR`/`SET`), restores `smi_comm`/`larb0`/`larb1` with `SMI_LARB_NONSEC_CON` (`0x380..0x3bc`) cleared to `0` (physical bypass), resets `DSI0` and sends the 15 FT8725 DCS init commands in LP CMD mode, restores pipeline configs, enables `DSC0 -> RDMA0 -> OVL0 -> OVL1_2L -> DSI0 -> MUTEX0`, and re-enables `OVL` vblank IRQ.
+3. **Zero-flash touch firmware re-upload (`focaltech_ft8725.c`)**:
+   - Caches the 61,748-byte firmware in `devm_kmemdup()` at first load and schedules `fw_work` 150 ms after resume so touch re-initializes cleanly after bias/reset power-cycling.
+
+### Verification Receipts (`#124`)
+- **Power domains (`pm_genpd_summary` & `idle_states`)**:
+  - `cam_main`, `cam_suba`, `cam_subb` are `off-0` at idle.
+  - `disp/idle_states`: `Usage=4`, `Rejected=0`; `mm_infra/idle_states`: `Usage=4`, `Rejected=0` (1 initial 5s cycle + 3×10s cycles).
+- **3× `s2idle` (`vegas-sleeptest-619 10 3`)**:
+  - Cycles 1, 2, 3: all `rc=0`, `slept_for=11s`, `success=1 fail=0`, `display reset ok, try 1 off=0 on=0`, `root fs ok: yes`.
+  - `dmesg`: `focaltech-ft8725 spi1.0: FT8725 ready (boot=8725 chip=8701 fw=0x24 len=61748)` on every resume; **0** `flip_done`, `vblank`, `aw99703`, `panfrost`, or `afe` errors.
+- **Subsystems post-3×`s2idle`**:
+  - Display (`grim rc=0`), backlight (`aw99703` `400` / `2047`), GPU (`panfrost` `390000000`, full OPP table), PipeWire (`pw-cat` `rc=124` 1.5s stream, `0` audio errors).
+  - Battery with USB connected: `capacity=100`, `status=Full`, `current_now=-1800` µA, `voltage_now=4322000` µV (`vegas-battest` timed out at 15s; unplugged overnight drain not yet measured).
+  - Note: `vegas-cam-ctl shot 0 /tmp/test_cam0_124.jpg` exited without creating `/tmp/test_cam0_124.jpg`; `cam_main`/`cam_suba` remained `off-0`.
+
+
