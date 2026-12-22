@@ -63,7 +63,7 @@ static void apply_sensor_ae(int i2c_fd, int is_grbg, float ev_scale) {
     if (is_grbg) {
         /* S5KKDS (0x2d): exposure 0x0202 (max ~0x1300), gain 0x0204 (0x20=1x..0x200=16x) */
         int total = (int)(ev_scale * 2048.0f);
-        if (total < 128) total = 128;
+        if (total < 8) total = 8;
         if (total > 4800 * 16) total = 4800 * 16;
         int exp = total > 4800 ? 4800 : total;
         int gain = (total * 32) / exp;
@@ -74,7 +74,7 @@ static void apply_sensor_ae(int i2c_fd, int is_grbg, float ev_scale) {
     } else {
         /* OV08D (0x10, page 1): exposure 0x03/0x04, gain 0x24 */
         int total = (int)(ev_scale * 1024.0f);
-        if (total < 64) total = 64;
+        if (total < 4) total = 4;
         if (total > 2400 * 15) total = 2400 * 15;
         int exp = total > 2400 ? 2400 : total;
         int gain = (total * 16) / exp;
@@ -147,14 +147,18 @@ static inline uint8_t clamp_u8(int v) {
 
 static void build_tone_lut(uint8_t lut[1024], float gain) {
     for (int i = 0; i < 1024; i++) {
-        float x = (i > 64) ? ((float)(i - 64) * gain / 959.0f) : 0.0f;
-        /* Soft highlight rolloff (Reinhard-like) + sRGB gamma so bright bulbs don't crush faces */
-        float y = x / (1.0f + 0.35f * x);
+        /* Input is black-subtracted, WB'd, clamped, and linear-CCM'd in 0..1023 */
+        float x = (float)i * gain * 1.18f / 947.0f;
+        /* Filmic highlight rolloff preserving white fence/sky detail */
+        float y = (x * (1.0f + 0.10f * x)) / (1.0f + 0.36f * x);
         if (y > 1.0f) y = 1.0f;
-        float g = powf(y, 1.0f / 2.25f);
-        /* Gentle S-curve contrast */
-        g = g * g * (3.0f - 2.0f * g) * 0.25f + g * 0.75f;
-        lut[i] = clamp_u8((int)(g * 255.0f + 0.5f));
+        /* True IEC sRGB transfer function (linear toe keeps shadows deep) */
+        float g = (y <= 0.0031308f) ? (12.92f * y) : (1.055f * powf(y, 1.0f / 2.4f) - 0.055f);
+        if (g < 0.0f) g = 0.0f;
+        if (g > 1.0f) g = 1.0f;
+        /* Crisp S-curve for outdoor depth (matches 5.15 shadow/midtone contrast) */
+        g = g * g * (3.0f - 2.0f * g) * 0.45f + g * 0.55f;
+        lut[i] = clamp_u8((int)(g * 246.0f + 0.5f));
     }
 }
 
@@ -192,12 +196,13 @@ int main(int argc, char **argv) {
     uint8_t *v_plane = u_plane + OUT_UV_SIZE;
 
     uint8_t lut[1024];
-    float dig_gain = 2.2f;
-    float ev_scale = 3.5f;
-    float r_gain = 1.60f, b_gain = 1.50f;
+    float dig_gain = 1.0f;
+    float ev_scale = 0.5f;
+    float r_gain = 1.45f, b_gain = 1.45f;
     build_tone_lut(lut, dig_gain);
     apply_sensor_ae(i2c_fd, is_grbg, ev_scale);
 
+    uint8_t *y_sharp = malloc(OUT_Y_SIZE);
     uint8_t row0_buf[SRC_STRIDE] __attribute__((aligned(16)));
     uint8_t row1_buf[SRC_STRIDE] __attribute__((aligned(16)));
 
@@ -214,8 +219,9 @@ int main(int argc, char **argv) {
         wr32(sv, 0x134, 0);
 
         uint64_t sum_r = 0, sum_g = 0, sum_b = 0;
+        uint64_t hi_r = 0, hi_g = 0, hi_b = 0;
         uint64_t ae_sum = 0;
-        uint32_t wb_cnt = 0, ae_cnt = 0;
+        uint32_t wb_cnt = 0, hi_cnt = 0, ae_cnt = 0, clip_cnt = 0, tot_cnt = 0;
         int rg_fp = (int)(r_gain * 256.0f + 0.5f);
         int bg_fp = (int)(b_gain * 256.0f + 0.5f);
 
@@ -253,34 +259,49 @@ int main(int argc, char **argv) {
                         b_raw = p11;
                     }
 
-                    int rn = r_raw > 64 ? r_raw - 64 : 0;
-                    int gn = g_raw > 64 ? g_raw - 64 : 0;
-                    int bn = b_raw > 64 ? b_raw - 64 : 0;
+                    int rn = r_raw > 76 ? r_raw - 76 : 0;
+                    int gn = g_raw > 76 ? g_raw - 76 : 0;
+                    int bn = b_raw > 76 ? b_raw - 76 : 0;
 
-                    if (gn > 10 && g_raw < 850 && r_raw < 850 && b_raw < 850) {
+                    if (gn > 10 && g_raw < 900 && r_raw < 900 && b_raw < 900) {
                         sum_r += (uint64_t)rn;
                         sum_g += (uint64_t)gn;
                         sum_b += (uint64_t)bn;
                         wb_cnt++;
+                        /* Bright neutral white-patch pixels for AWB (avoids green-foliage bias) */
+                        if (gn > 350 && rn > 180 && bn > 180) {
+                            hi_r += (uint64_t)rn;
+                            hi_g += (uint64_t)gn;
+                            hi_b += (uint64_t)bn;
+                            hi_cnt++;
+                        }
                     }
-                    if (in_center_y && (ox + q) >= SAMPLE_W / 4 && (ox + q) < (SAMPLE_W * 3) / 4 && g_raw < 850) {
+                    tot_cnt++;
+                    if (g_raw >= 920 || r_raw >= 920 || b_raw >= 920) clip_cnt++;
+                    if (in_center_y && (ox + q) >= SAMPLE_W / 6 && (ox + q) < (SAMPLE_W * 5) / 6) {
                         ae_sum += (uint64_t)gn;
                         ae_cnt++;
                     }
 
-                    int r_wb = 64 + ((rn * rg_fp) >> 8);
-                    int b_wb = 64 + ((bn * bg_fp) >> 8);
-                    if (r_wb > 1023) r_wb = 1023;
-                    if (b_wb > 1023) b_wb = 1023;
+                    /* White balance in linear space, clamped to sensor ceiling so clipped highlights stay pure white */
+                    int r_lin = (rn * rg_fp) >> 8;
+                    int g_lin = gn;
+                    int b_lin = (bn * bg_fp) >> 8;
+                    if (r_lin > 947) r_lin = 947;
+                    if (g_lin > 947) g_lin = 947;
+                    if (b_lin > 947) b_lin = 947;
 
-                    int r0 = lut[r_wb];
-                    int g0 = lut[g_raw];
-                    int b0 = lut[b_wb];
+                    /* 3x3 CCM in LINEAR space before gamma (row sums = 256 -> neutral white preserved) */
+                    int r_c = (474 * r_lin - 179 * g_lin - 39 * b_lin) >> 8;
+                    int g_c = (-90 * r_lin + 422 * g_lin - 76 * b_lin) >> 8;
+                    int b_c = (-26 * r_lin - 166 * g_lin + 448 * b_lin) >> 8;
+                    if (r_c < 0) r_c = 0; else if (r_c > 1023) r_c = 1023;
+                    if (g_c < 0) g_c = 0; else if (g_c > 1023) g_c = 1023;
+                    if (b_c < 0) b_c = 0; else if (b_c > 1023) b_c = 1023;
 
-                    /* 3x3 sRGB CCM */
-                    int r = clamp_u8((360 * r0 - 80 * g0 - 24 * b0) >> 8);
-                    int g = clamp_u8((-44 * r0 + 340 * g0 - 40 * b0) >> 8);
-                    int b = clamp_u8((-12 * r0 - 96 * g0 + 364 * b0) >> 8);
+                    int r = lut[r_c];
+                    int g = lut[g_c];
+                    int b = lut[b_c];
 
                     int dy = ox + q;
                     y_plane[dy * OUT_W + dx] = clamp_u8(((66 * r + 129 * g + 25 * b + 128) >> 8) + 16);
@@ -293,26 +314,59 @@ int main(int argc, char **argv) {
             }
         }
 
-        if (wb_cnt > 100) {
-            float tr = ((float)sum_g / (float)sum_r) * 1.12f;
-            float tb = ((float)sum_g / (float)sum_b) * 0.94f;
-            if (tr < 0.9f) tr = 0.9f; else if (tr > 2.8f) tr = 2.8f;
-            if (tb < 0.8f) tb = 0.8f; else if (tb > 2.6f) tb = 2.6f;
-            r_gain = r_gain * 0.75f + tr * 0.25f;
-            b_gain = b_gain * 0.75f + tb * 0.25f;
+        /* Fast 3x3 unsharp mask on Y plane with noise coring for crisp foliage */
+        if (y_sharp) {
+            memcpy(y_sharp, y_plane, OUT_Y_SIZE);
+            for (int y = 1; y < OUT_H - 1; y++) {
+                uint8_t *dst = y_plane + y * OUT_W;
+                const uint8_t *s0 = y_sharp + (y - 1) * OUT_W;
+                const uint8_t *s1 = y_sharp + y * OUT_W;
+                const uint8_t *s2 = y_sharp + (y + 1) * OUT_W;
+                for (int x = 1; x < OUT_W - 1; x++) {
+                    int c = s1[x];
+                    int lap = 4 * c - s0[x] - s2[x] - s1[x - 1] - s1[x + 1];
+                    if (lap > 4 || lap < -4) {
+                        int v = c + ((lap * 7) >> 4);
+                        dst[x] = v < 16 ? 16 : (v > 235 ? 235 : (uint8_t)v);
+                    }
+                }
+            }
+        }
+
+        if (hi_cnt > 500) {
+            float tr = (float)hi_g / (float)hi_r;
+            float tb = (float)hi_g / (float)hi_b;
+            if (tr < 0.9f) tr = 0.9f; else if (tr > 2.4f) tr = 2.4f;
+            if (tb < 0.9f) tb = 0.9f; else if (tb > 2.4f) tb = 2.4f;
+            r_gain = r_gain * 0.70f + tr * 0.30f;
+            b_gain = b_gain * 0.70f + tb * 0.30f;
+        } else if (wb_cnt > 100) {
+            float tr = (float)sum_g / (float)sum_r;
+            float tb = (float)sum_g / (float)sum_b;
+            if (tr < 1.0f) tr = 1.0f; else if (tr > 2.2f) tr = 2.2f;
+            if (tb < 1.0f) tb = 1.0f; else if (tb > 2.2f) tb = 2.2f;
+            r_gain = r_gain * 0.80f + tr * 0.20f;
+            b_gain = b_gain * 0.80f + tb * 0.20f;
         }
 
         if (ae_cnt > 100) {
             float center_g = (float)ae_sum / (float)ae_cnt;
-            /* Drive hardware sensor AE toward ~310/959 (~32% linear mid-gray) to match 5.15 brightness */
-            float ratio = 310.0f / (center_g > 4.0f ? center_g : 4.0f);
-            if (ratio > 1.35f) ratio = 1.35f;
-            if (ratio < 0.75f) ratio = 0.75f;
-            if (fabsf(ratio - 1.0f) > 0.08f) {
-                ev_scale *= (1.0f + (ratio - 1.0f) * 0.45f);
-                if (ev_scale < 0.1f) ev_scale = 0.1f;
-                if (ev_scale > 20.0f) ev_scale = 20.0f;
+            float clip_frac = tot_cnt ? ((float)clip_cnt / (float)tot_cnt) : 0.0f;
+            /* Target ~250/951 (~26% linear) with highlight protection for white fences/sky */
+            float target = (clip_frac > 0.08f) ? 210.0f : 250.0f;
+            float ratio = target / (center_g > 2.0f ? center_g : 2.0f);
+            if (ratio > 1.50f) ratio = 1.50f;
+            if (ratio < 0.55f) ratio = 0.55f;
+            if (fabsf(ratio - 1.0f) > 0.06f) {
+                ev_scale *= (1.0f + (ratio - 1.0f) * 0.55f);
+                if (ev_scale < 0.004f) ev_scale = 0.004f;
+                if (ev_scale > 35.0f) ev_scale = 35.0f;
                 apply_sensor_ae(i2c_fd, is_grbg, ev_scale);
+                float new_dg = (ev_scale > 25.0f) ? (1.0f + (ev_scale - 25.0f) * 0.1f) : 1.0f;
+                if (fabsf(new_dg - dig_gain) > 0.05f) {
+                    dig_gain = new_dg;
+                    build_tone_lut(lut, dig_gain);
+                }
             }
         }
 
@@ -323,6 +377,7 @@ int main(int argc, char **argv) {
     }
 
     wr32(sv, 0x134, 0);
+    free(y_sharp);
     free(yuv);
     if (i2c_fd >= 0) close(i2c_fd);
     close(vfd);
