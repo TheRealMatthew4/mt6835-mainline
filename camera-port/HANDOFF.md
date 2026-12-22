@@ -31,3 +31,27 @@ Memory notes: ~/.claude/projects/-home-TheRealMatthew4/memory/phone-camera-mainl
 - Dumps: dump/gce_idle_{1e980000,1e990000}.txt, dump/gce_live_*.txt (0x4000 each), dump/live2_*.txt (camera blocks while streaming).
 - 5.15 DT has TWO GCEs: gce@1e980000 (irq 0x11e) and gce@1e990000 (irq 0x11d), both compatible mediatek,mt6835-gce, plus gce_mbox_sec nodes and a cmdq-test node. Camera activity shows on gce@1e990000 (thread regs at 0xb00 region: thread 20 PC/END 0x8717fa0e/0x8717fa1f, 0x300c/0x3010 also changed); 1e980000 barely changed.
 - Next: decode the 1e990000 thread registers, check which thread/events the camera uses, then bring up mainline mtk-cmdq-mailbox for mt6835-gce and replay the CAMSV2 reset/enable writes via a CMDQ packet.
+
+## Update 2026-12-21 (agy): FULL 3264x2448 RAW10 FRAME CAPTURED ON 6.19 (#105)!
+- **CAM_MAIN, CAM_SUBA, camsys_rawa** enabled in `mt6835-pm-domains.h` (`MTK_SCPD_ALWAYS_ON` on `CAM_MAIN`/`CAM_SUBA`), `mt6835.dtsi` (`camsys_rawa@1a04f000`), and `mt6835-motorola-vegas.dts` (`CLK_CAM_RA_*` in `camera_power`).
+- **Root cause 1 (CAMSV2 IMGO DMA never starting)**: `DB_EN` (`BIT(30)` of `0x1a092010`) prevented double-buffered registers from latching; clearing `DB_EN = 0` (`0x1a092010 = 0x00000015`) + `0x1a092014 = 1` + `0x1a092a00 = 0` (`FBC_EN = 0`) + `0x1a092800 = 0` (`FH_EN = 0`) immediately released `IMGO_RST_ST` (`0x400 = 0x7007e`) and fired `IMGO_DONE` (`0x01c = 0x3a4f`).
+- **Root cause 2 (IOMMU fault redirecting writes to `IVRP_PADDR`)**: `larb13`/`larb14` `MMU_EN=0` bypass is ignored/blocked, so `CAMSV2` goes through `disp_iommu` (`0x1e802000`, `PT_BASE=0x7ed00000`). Calling `0xbb00ffa4`, `0xbb00ffa5(0xc8000, 0xcc000, 0)`, AND **`0xbb00ffa7(0xc8000000, 0xcc000000, 0)`** (`sync_map`, discovered by disassembling stock `mtk_iommu.ko`) maps `0xc8000000..0xcc000000` 1:1 in `0x7ed00000`!
+- **Pixel format**: MTK 40-bit little-endian packed RAW10 (5 bytes -> 4x 10-bit pixels, `4080 * 2448 = 9,987,840` bytes).
+- **Capture tool**: `tools/vegas-cam-grab.py` (deployed to `/usr/local/bin/vegas-cam-grab` on phone) sets up `hyp-mmu` (`ffa5`+`ffa7`), `disp_iommu`, `larb13`/`14`, and captures a full `9,987,840`-byte frame at `0xc8100000` in ~0.12 s. (`vegas-cmdq-test.c` also updated with `s FN A1 A2` arbitrary SMC debugfs command.)
+
+## Update 2026-12-22 (agy): Linux-managed `disp_iommu` + `mtk-smi`, cold-boot `CAMSV2` fix, front + rear working across reboots (#114)!
+- **Cold-boot `disp_iommu` + `mtk-smi` Linux support**:
+  - Added MT6835 platform data to `drivers/iommu/mtk_iommu.c` (`mt6835_data_mm`, without `HYPMMU_EN` which caused `pa=0x0` faults) and `drivers/memory/mtk-smi.c` (`smi_disp_common`, `smi_cam_sub_comm0`, `smi_larb13`, `smi_larb14`).
+  - Enabled `smi_disp_common@1e801000`, `smi_cam_sub_comm0@1a00d000`, `smi_larb13@1a001000`, `smi_larb14@1a002000`, `disp_iommu@1e802000` in `dts/mediatek/mt6835.dtsi`, and wired `iommus = <&disp_iommu 0x1a7>;` on `camera-power` in `dts/mediatek/mt6835-motorola-vegas.dts`.
+  - `vegas-cam-power.c` calls `iommu_map(dom, 0xc8000000, 0xc8000000, 0x04000000, ...)` and `vegas-cam-stream.c` syncs hyp-mmu via `m 0` + `s bb00ffa7 c8000000 cc000000` (no `/dev/mem` pokes to `0x1e802000`).
+- **Display random colors + 2.5 min boot fix**:
+  - When `disp_iommu` runtime-suspended after probe, it gated `CLK_MM_SMI_IOMMU`, starving `14004000.display` (`mt6835-ovl-kms`, causing random colors and `drm_vblank` timeouts).
+  - Marked `CLK_MM_SMI_IOMMU` as `CLK_IS_CRITICAL` in `drivers/clk/mediatek/clk-mt6835-mmsys.c`. Boot returned to ~30s with `0` vblank timeouts and clean display.
+- **Cold-boot `CAMSV2` corruption fixes (`vegas-cam-stream.c`)**:
+  - Previously, warm reboots from 5.15 left `CAMSV2` registers populated; after a cold boot, three hardware reset defaults broke output:
+    1. `0x1a09204c` (`CAMSV_PAK`): reset default `0x0` produced 4 bytes pixel + 4 bytes `0` and only `1224` rows. Setting **`0x04C = 0x00000049`** enables 10-bit 40-bit packed RAW10 across all `2448` rows.
+    2. `0x1a0922d0` (`CAMSV_TG_PATH_CFG`): reset default `0x000c0010` shifted 10-bit pixels left by 2 bits (4x black-level offset -> hazy shadows + rainbow highlight wraparound). Setting **`0x2D0 = 0x000E0010`** restores LSB-aligned 10-bit pixels.
+    3. `0x1a092418` (`IMGO_SPECIAL_FUN_EN`): set **`0x418 = 0x61000000`** to match 5.15.
+- **Verified on `#114` after reboot**:
+  - Front (`vegas-cam-ctl run 1`, S5KKDS `3280x2460` GRBG) and Rear (`vegas-cam-ctl run 0`, OV08D `3264x2448` RGGB) both capture full `2448`-row (`9,987,840`-byte) frames with `0` IOMMU faults and `0` vblank timeouts.
+  - Capture a JPEG over V4L2: `vegas-cam-ctl run 1 & sleep 4; ffmpeg -loglevel error -f v4l2 -i /dev/video10 -frames:v 1 -y /tmp/out.jpg; vegas-cam-ctl stop`.

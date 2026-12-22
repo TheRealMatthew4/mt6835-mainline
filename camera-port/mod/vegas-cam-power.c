@@ -7,6 +7,7 @@
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/gpio/consumer.h>
+#include <linux/iommu.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/of.h>
@@ -264,6 +265,15 @@ static ssize_t camsys_on_store(struct device *dev, struct device_attribute *a,
 				}
 			}
 			p->sys_on = !ret;
+			if (p->sys_on) {
+				struct iommu_domain *dom = iommu_get_domain_for_dev(dev);
+				if (dom && !iommu_iova_to_phys(dom, 0xc8100000)) {
+					int mret = iommu_map(dom, 0xc8000000, 0xc8000000,
+							     0x04000000, IOMMU_READ | IOMMU_WRITE,
+							     GFP_KERNEL);
+					dev_info(dev, "iommu_map 0xc8000000..0xcc000000: %d\n", mret);
+				}
+			}
 		}
 	} else if (!v && p->sys_on) {
 		for (i = p->nsys - 1; i >= 0; i--)

@@ -1,0 +1,333 @@
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/i2c-dev.h>
+#include <linux/i2c.h>
+#include <linux/videodev2.h>
+#include <math.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+#define IOVA_BASE   0xC8100000UL
+#define SRC_W       3264
+#define SRC_H       2448
+#define SRC_STRIDE  4080
+#define FRAME_SIZE  (SRC_STRIDE * SRC_H)
+#define SAMPLE_W    1632
+#define SAMPLE_H    1224
+#define OUT_W       1224
+#define OUT_H       1632
+#define OUT_Y_SIZE  (OUT_W * OUT_H)
+#define OUT_UV_SIZE (OUT_Y_SIZE / 4)
+#define OUT_SIZE    (OUT_Y_SIZE + 2 * OUT_UV_SIZE)
+
+static volatile int running = 1;
+static void on_sig(int sig) { (void)sig; running = 0; }
+
+static inline void wr32(volatile uint32_t *base, uint32_t off, uint32_t val) {
+    base[off >> 2] = val;
+}
+static inline uint32_t rd32(volatile uint32_t *base, uint32_t off) {
+    return base[off >> 2];
+}
+
+static void write_cmdq(const char *s) {
+    int fd = open("/sys/kernel/debug/vegas-cmdq/cmd", O_WRONLY);
+    if (fd >= 0) {
+        write(fd, s, strlen(s));
+        close(fd);
+    }
+}
+
+static void i2c_wr16(int fd, uint16_t addr, uint16_t reg, uint16_t val) {
+    uint8_t b[4] = { (uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF), (uint8_t)(val >> 8), (uint8_t)(val & 0xFF) };
+    struct i2c_msg msg = { .addr = addr, .flags = 0, .len = 4, .buf = b };
+    struct i2c_rdwr_ioctl_data data = { .msgs = &msg, .nmsgs = 1 };
+    ioctl(fd, I2C_RDWR, &data);
+}
+
+static void i2c_wr8(int fd, uint16_t addr, uint8_t reg, uint8_t val) {
+    uint8_t b[2] = { reg, val };
+    struct i2c_msg msg = { .addr = addr, .flags = 0, .len = 2, .buf = b };
+    struct i2c_rdwr_ioctl_data data = { .msgs = &msg, .nmsgs = 1 };
+    ioctl(fd, I2C_RDWR, &data);
+}
+
+static void apply_sensor_ae(int i2c_fd, int is_grbg, float ev_scale) {
+    if (i2c_fd < 0) return;
+    if (is_grbg) {
+        /* S5KKDS (0x2d): exposure 0x0202 (max ~0x1300), gain 0x0204 (0x20=1x..0x200=16x) */
+        int total = (int)(ev_scale * 2048.0f);
+        if (total < 128) total = 128;
+        if (total > 4800 * 16) total = 4800 * 16;
+        int exp = total > 4800 ? 4800 : total;
+        int gain = (total * 32) / exp;
+        if (gain < 32) gain = 32;
+        if (gain > 512) gain = 512;
+        i2c_wr16(i2c_fd, 0x2d, 0x0202, (uint16_t)exp);
+        i2c_wr16(i2c_fd, 0x2d, 0x0204, (uint16_t)gain);
+    } else {
+        /* OV08D (0x10, page 1): exposure 0x03/0x04, gain 0x24 */
+        int total = (int)(ev_scale * 1024.0f);
+        if (total < 64) total = 64;
+        if (total > 2400 * 15) total = 2400 * 15;
+        int exp = total > 2400 ? 2400 : total;
+        int gain = (total * 16) / exp;
+        if (gain < 16) gain = 16;
+        if (gain > 248) gain = 248;
+        i2c_wr8(i2c_fd, 0x10, 0xfd, 0x01);
+        i2c_wr8(i2c_fd, 0x10, 0x03, (uint8_t)(exp >> 8));
+        i2c_wr8(i2c_fd, 0x10, 0x04, (uint8_t)(exp & 0xFF));
+        i2c_wr8(i2c_fd, 0x10, 0x24, (uint8_t)gain);
+        i2c_wr8(i2c_fd, 0x10, 0x01, 0x03);
+    }
+}
+
+static int setup_hw(int mem_fd, volatile uint32_t **sv_out, uint8_t **buf_out) {
+    write_cmdq("m 0\n");
+    write_cmdq("s bb00ffa7 c8000000 cc000000\n");
+
+    uint32_t larbs[2] = { 0x1A001000, 0x1A002000 };
+    for (int i = 0; i < 2; i++) {
+        volatile uint32_t *l = mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED, mem_fd, larbs[i]);
+        if (l != MAP_FAILED) {
+            for (uint32_t o = 0x380; o < 0x3C0; o += 4) wr32(l, o, 1);
+            munmap((void *)l, 0x1000);
+        }
+    }
+
+    volatile uint32_t *sv = mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED, mem_fd, 0x1A092000);
+    uint8_t *buf = mmap(NULL, 0xA00000, PROT_READ | PROT_WRITE, MAP_SHARED, mem_fd, IOVA_BASE);
+    if (sv == MAP_FAILED || buf == MAP_FAILED) return -1;
+
+    wr32(sv, 0x134, 0);
+    wr32(sv, 0x014, 0);
+    wr32(sv, 0x010, 0);
+    wr32(sv, 0x020, 1);
+    for (int i = 0; i < 100 && (rd32(sv, 0x020) & 3) != 3; i++) usleep(1000);
+    wr32(sv, 0x020, 4);
+    wr32(sv, 0x020, 0);
+
+    wr32(sv, 0x018, 0x800FFFFF);
+    wr32(sv, 0x01C, 0xFFFFFFFF);
+    wr32(sv, 0x02C, 0x10);
+    wr32(sv, 0x030, 0x8005);
+    wr32(sv, 0x038, 0x01000000);
+    wr32(sv, 0x048, 0);
+    wr32(sv, 0x04C, 0x00000049);
+    wr32(sv, 0x138, SRC_W << 16);
+    wr32(sv, 0x13C, SRC_H << 16);
+    wr32(sv, 0x130, 0x12001);
+    wr32(sv, 0x2D0, 0x000E0010);
+    wr32(sv, 0xA00, 0);
+    wr32(sv, 0x800, 0);
+    wr32(sv, 0x418, 0x61000000);
+    wr32(sv, 0x420, IOVA_BASE);
+    wr32(sv, 0x424, 0);
+    wr32(sv, 0x428, 0);
+    wr32(sv, 0x430, SRC_STRIDE - 1);
+    wr32(sv, 0x434, SRC_H - 1);
+    wr32(sv, 0x438, 0x08070FF0);
+    wr32(sv, 0x010, 0x00000015);
+    wr32(sv, 0x014, 1);
+
+    *sv_out = sv;
+    *buf_out = buf;
+    return 0;
+}
+
+static inline uint8_t clamp_u8(int v) {
+    return v < 0 ? 0 : (v > 255 ? 255 : (uint8_t)v);
+}
+
+static void build_tone_lut(uint8_t lut[1024], float gain) {
+    for (int i = 0; i < 1024; i++) {
+        float x = (i > 64) ? ((float)(i - 64) * gain / 959.0f) : 0.0f;
+        /* Soft highlight rolloff (Reinhard-like) + sRGB gamma so bright bulbs don't crush faces */
+        float y = x / (1.0f + 0.35f * x);
+        if (y > 1.0f) y = 1.0f;
+        float g = powf(y, 1.0f / 2.25f);
+        /* Gentle S-curve contrast */
+        g = g * g * (3.0f - 2.0f * g) * 0.25f + g * 0.75f;
+        lut[i] = clamp_u8((int)(g * 255.0f + 0.5f));
+    }
+}
+
+int main(int argc, char **argv) {
+    const char *vdev = (argc > 1) ? argv[1] : "/dev/video10";
+    int is_grbg = (argc > 2 && strcmp(argv[2], "grbg") == 0);
+    signal(SIGINT, on_sig);
+    signal(SIGTERM, on_sig);
+
+    int mem_fd = open("/dev/mem", O_RDWR | O_SYNC);
+    if (mem_fd < 0) { perror("open /dev/mem"); return 1; }
+
+    volatile uint32_t *sv = NULL;
+    uint8_t *buf = NULL;
+    if (setup_hw(mem_fd, &sv, &buf) < 0) { perror("setup_hw"); return 1; }
+
+    int i2c_fd = open(is_grbg ? "/dev/i2c-9" : "/dev/i2c-8", O_RDWR);
+
+    int vfd = open(vdev, O_RDWR);
+    if (vfd < 0) { perror("open v4l2"); return 1; }
+
+    struct v4l2_format fmt;
+    memset(&fmt, 0, sizeof(fmt));
+    fmt.type = V4L2_BUF_TYPE_VIDEO_OUTPUT;
+    fmt.fmt.pix.width = OUT_W;
+    fmt.fmt.pix.height = OUT_H;
+    fmt.fmt.pix.pixelformat = V4L2_PIX_FMT_YUV420;
+    fmt.fmt.pix.sizeimage = OUT_SIZE;
+    fmt.fmt.pix.field = V4L2_FIELD_NONE;
+    if (ioctl(vfd, VIDIOC_S_FMT, &fmt) < 0) { perror("VIDIOC_S_FMT"); return 1; }
+
+    uint8_t *yuv = malloc(OUT_SIZE);
+    uint8_t *y_plane = yuv;
+    uint8_t *u_plane = yuv + OUT_Y_SIZE;
+    uint8_t *v_plane = u_plane + OUT_UV_SIZE;
+
+    uint8_t lut[1024];
+    float dig_gain = 2.2f;
+    float ev_scale = 3.5f;
+    float r_gain = 1.60f, b_gain = 1.50f;
+    build_tone_lut(lut, dig_gain);
+    apply_sensor_ae(i2c_fd, is_grbg, ev_scale);
+
+    uint8_t row0_buf[SRC_STRIDE] __attribute__((aligned(16)));
+    uint8_t row1_buf[SRC_STRIDE] __attribute__((aligned(16)));
+
+    fprintf(stderr, "vegas-cam-stream: streaming %dx%d YU12 (%s) to %s\n",
+            OUT_W, OUT_H, is_grbg ? "grbg" : "rggb", vdev);
+
+    while (running) {
+        wr32(sv, 0x01C, 0xFFFFFFFF);
+        wr32(sv, 0x134, 1);
+        for (int i = 0; i < 600 && running; i++) {
+            if (rd32(sv, 0x01C) & 0x408) break;
+            usleep(500);
+        }
+        wr32(sv, 0x134, 0);
+
+        uint64_t sum_r = 0, sum_g = 0, sum_b = 0;
+        uint64_t ae_sum = 0;
+        uint32_t wb_cnt = 0, ae_cnt = 0;
+        int rg_fp = (int)(r_gain * 256.0f + 0.5f);
+        int bg_fp = (int)(b_gain * 256.0f + 0.5f);
+
+        /* 2x2 Bayer quad -> 1 pixel (1632x1224 -> rotated 90 deg CW 1224x1632) */
+        for (int oy = 0; oy < SAMPLE_H; oy++) {
+            const uint8_t *src0 = buf + (size_t)(oy * 2) * SRC_STRIDE;
+            memcpy(row0_buf, src0, SRC_STRIDE);
+            memcpy(row1_buf, src0 + SRC_STRIDE, SRC_STRIDE);
+            int dx = SAMPLE_H - 1 - oy;
+            int uv_x = dx >> 1;
+            int uv_col = (dx & 1) == 0;
+            int in_center_y = (oy >= SAMPLE_H / 4 && oy < (SAMPLE_H * 3) / 4);
+
+            for (int ox = 0; ox < SAMPLE_W; ox += 2) {
+                /* 2 quads (4 pixels) = 5 bytes in MTK 40-bit packed RAW10 */
+                int boff = (ox >> 1) * 5;
+                uint64_t w0 = (uint64_t)row0_buf[boff] | ((uint64_t)row0_buf[boff+1]<<8) | ((uint64_t)row0_buf[boff+2]<<16) | ((uint64_t)row0_buf[boff+3]<<24) | ((uint64_t)row0_buf[boff+4]<<32);
+                uint64_t w1 = (uint64_t)row1_buf[boff] | ((uint64_t)row1_buf[boff+1]<<8) | ((uint64_t)row1_buf[boff+2]<<16) | ((uint64_t)row1_buf[boff+3]<<24) | ((uint64_t)row1_buf[boff+4]<<32);
+
+                for (int q = 0; q < 2; q++) {
+                    int shift = q * 20;
+                    int p00 = (int)((w0 >> shift) & 0x3FF);
+                    int p01 = (int)((w0 >> (shift + 10)) & 0x3FF);
+                    int p10 = (int)((w1 >> shift) & 0x3FF);
+                    int p11 = (int)((w1 >> (shift + 10)) & 0x3FF);
+
+                    int r_raw, g_raw, b_raw;
+                    if (is_grbg) {
+                        g_raw = (p00 + p11) >> 1;
+                        r_raw = p01;
+                        b_raw = p10;
+                    } else {
+                        r_raw = p00;
+                        g_raw = (p01 + p10) >> 1;
+                        b_raw = p11;
+                    }
+
+                    int rn = r_raw > 64 ? r_raw - 64 : 0;
+                    int gn = g_raw > 64 ? g_raw - 64 : 0;
+                    int bn = b_raw > 64 ? b_raw - 64 : 0;
+
+                    if (gn > 10 && g_raw < 850 && r_raw < 850 && b_raw < 850) {
+                        sum_r += (uint64_t)rn;
+                        sum_g += (uint64_t)gn;
+                        sum_b += (uint64_t)bn;
+                        wb_cnt++;
+                    }
+                    if (in_center_y && (ox + q) >= SAMPLE_W / 4 && (ox + q) < (SAMPLE_W * 3) / 4 && g_raw < 850) {
+                        ae_sum += (uint64_t)gn;
+                        ae_cnt++;
+                    }
+
+                    int r_wb = 64 + ((rn * rg_fp) >> 8);
+                    int b_wb = 64 + ((bn * bg_fp) >> 8);
+                    if (r_wb > 1023) r_wb = 1023;
+                    if (b_wb > 1023) b_wb = 1023;
+
+                    int r0 = lut[r_wb];
+                    int g0 = lut[g_raw];
+                    int b0 = lut[b_wb];
+
+                    /* 3x3 sRGB CCM */
+                    int r = clamp_u8((360 * r0 - 80 * g0 - 24 * b0) >> 8);
+                    int g = clamp_u8((-44 * r0 + 340 * g0 - 40 * b0) >> 8);
+                    int b = clamp_u8((-12 * r0 - 96 * g0 + 364 * b0) >> 8);
+
+                    int dy = ox + q;
+                    y_plane[dy * OUT_W + dx] = clamp_u8(((66 * r + 129 * g + 25 * b + 128) >> 8) + 16);
+                    if (uv_col && (dy & 1) == 0) {
+                        int uv_idx = (dy >> 1) * (OUT_W >> 1) + uv_x;
+                        u_plane[uv_idx] = clamp_u8(((-38 * r - 74 * g + 112 * b + 128) >> 8) + 128);
+                        v_plane[uv_idx] = clamp_u8(((112 * r - 94 * g - 18 * b + 128) >> 8) + 128);
+                    }
+                }
+            }
+        }
+
+        if (wb_cnt > 100) {
+            float tr = ((float)sum_g / (float)sum_r) * 1.12f;
+            float tb = ((float)sum_g / (float)sum_b) * 0.94f;
+            if (tr < 0.9f) tr = 0.9f; else if (tr > 2.8f) tr = 2.8f;
+            if (tb < 0.8f) tb = 0.8f; else if (tb > 2.6f) tb = 2.6f;
+            r_gain = r_gain * 0.75f + tr * 0.25f;
+            b_gain = b_gain * 0.75f + tb * 0.25f;
+        }
+
+        if (ae_cnt > 100) {
+            float center_g = (float)ae_sum / (float)ae_cnt;
+            /* Drive hardware sensor AE toward ~310/959 (~32% linear mid-gray) to match 5.15 brightness */
+            float ratio = 310.0f / (center_g > 4.0f ? center_g : 4.0f);
+            if (ratio > 1.35f) ratio = 1.35f;
+            if (ratio < 0.75f) ratio = 0.75f;
+            if (fabsf(ratio - 1.0f) > 0.08f) {
+                ev_scale *= (1.0f + (ratio - 1.0f) * 0.45f);
+                if (ev_scale < 0.1f) ev_scale = 0.1f;
+                if (ev_scale > 20.0f) ev_scale = 20.0f;
+                apply_sensor_ae(i2c_fd, is_grbg, ev_scale);
+            }
+        }
+
+        if (write(vfd, yuv, OUT_SIZE) < 0 && errno != EAGAIN) {
+            perror("write v4l2");
+            break;
+        }
+    }
+
+    wr32(sv, 0x134, 0);
+    free(yuv);
+    if (i2c_fd >= 0) close(i2c_fd);
+    close(vfd);
+    munmap(buf, 0xA00000);
+    munmap((void *)sv, 0x1000);
+    close(mem_fd);
+    return 0;
+}
