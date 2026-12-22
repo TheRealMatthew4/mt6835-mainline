@@ -124,12 +124,14 @@ def photos():
 
 
 class ZoomPicture(Gtk.Widget):
-    """A photo that can be pinched, dragged and double-tapped. Unzoomed, a sideways swipe calls on_swipe(+-1)."""
+    """A photo that can be pinched, dragged and double-tapped. Unzoomed, drags slide between adjacent photos."""
     MAX = 6.0
+    GAP = 24
 
     def __init__(self, on_swipe):
         super().__init__(vexpand=True, hexpand=True, overflow=Gtk.Overflow.HIDDEN)
-        self.on_swipe, self.texture, self.pinching = on_swipe, None, False
+        self.on_swipe, self.texture, self.prev_tex, self.next_tex = on_swipe, None, None, None
+        self.pinching, self.swipe_x, self.anim_id, self.drag_t0 = False, 0.0, 0, 0.0
         self.reset()
         pinch = Gtk.GestureZoom()
         pinch.connect("begin", self.pinch_begin)
@@ -145,20 +147,28 @@ class ZoomPicture(Gtk.Widget):
         for g in (pinch, drag, tap):
             self.add_controller(g)
 
-    def show_photo(self, texture):
-        self.texture = texture
+    def cancel_anim(self):
+        if self.anim_id:
+            GLib.source_remove(self.anim_id)
+            self.anim_id = 0
+
+    def show_photo(self, texture, prev_tex=None, next_tex=None):
+        self.cancel_anim()
+        self.texture, self.prev_tex, self.next_tex = texture, prev_tex, next_tex
+        self.swipe_x = 0.0
         self.reset()
 
     def reset(self):
         self.scale, self.x, self.y = 1.0, 0.0, 0.0      # x, y: shift of the photo's centre from the view's centre
         self.queue_draw()
 
-    def fitted(self):
+    def fitted(self, tex=None):
+        tex = tex or self.texture
         w, h = self.get_width(), self.get_height()
-        if not self.texture or not w or not h:
+        if not tex or not w or not h:
             return 0, 0
-        f = min(w / self.texture.get_width(), h / self.texture.get_height())
-        return self.texture.get_width() * f, self.texture.get_height() * f
+        f = min(w / tex.get_width(), h / tex.get_height())
+        return tex.get_width() * f, tex.get_height() * f
 
     def clamp(self):
         fw, fh = self.fitted()
@@ -169,6 +179,8 @@ class ZoomPicture(Gtk.Widget):
 
     def zoom_to(self, scale, px, py, from_scale, from_x, from_y, from_px, from_py):
         """Change the zoom so the spot that was under (from_px, from_py) ends up under (px, py)."""
+        self.cancel_anim()
+        self.swipe_x = 0.0
         self.scale = max(1.0, min(self.MAX, scale))
         cx, cy, k = self.get_width() / 2, self.get_height() / 2, self.scale / from_scale
         self.x = (px - cx) - (from_px - cx - from_x) * k
@@ -180,6 +192,8 @@ class ZoomPicture(Gtk.Widget):
         return (px, py) if ok else (self.get_width() / 2, self.get_height() / 2)
 
     def pinch_begin(self, gesture, _seq):
+        self.cancel_anim()
+        self.swipe_x = 0.0
         self.pinching = True
         self.start = (self.scale, self.x, self.y, *self.centre(gesture))
 
@@ -187,17 +201,65 @@ class ZoomPicture(Gtk.Widget):
         self.zoom_to(self.start[0] * factor, *self.centre(gesture), *self.start)
 
     def drag_begin(self, _g, _x, _y):
+        self.cancel_anim()
         self.dragged_from, self.was_pinch = (self.x, self.y), False
+        self.drag_t0 = time.monotonic()
 
     def drag_update(self, _g, dx, dy):
         self.was_pinch = self.was_pinch or self.pinching
-        if not self.was_pinch and self.scale > 1.01:
+        if self.was_pinch:
+            return
+        if self.scale > 1.01:
             self.x, self.y = self.dragged_from[0] + dx, self.dragged_from[1] + dy
             self.clamp()
+        else:
+            if (dx > 0 and self.prev_tex is None) or (dx < 0 and self.next_tex is None):
+                self.swipe_x = dx * 0.25
+            else:
+                self.swipe_x = dx
+            self.queue_draw()
+
+    def animate_swipe(self, target_x, done_dir=0, duration=0.18):
+        self.cancel_anim()
+        start_x = self.swipe_x
+        t0 = time.monotonic()
+
+        def tick():
+            t = min(1.0, (time.monotonic() - t0) / duration)
+            ease = 1.0 - (1.0 - t) ** 3
+            self.swipe_x = start_x + (target_x - start_x) * ease
+            self.queue_draw()
+            if t >= 1.0:
+                self.anim_id = 0
+                if done_dir:
+                    self.on_swipe(done_dir)
+                return False
+            return True
+
+        self.anim_id = GLib.timeout_add(16, tick)
+
+    def slide_step(self, d):
+        if (d < 0 and self.prev_tex is None) or (d > 0 and self.next_tex is None):
+            return
+        self.reset()
+        step_w = self.get_width() + self.GAP
+        self.animate_swipe(-step_w if d > 0 else step_w, done_dir=d, duration=0.20)
 
     def drag_end(self, _g, dx, dy):
-        if not self.was_pinch and not self.pinching and self.scale <= 1.01 and abs(dx) > 60 and abs(dx) > 2 * abs(dy):
-            self.on_swipe(1 if dx < 0 else -1)
+        if self.was_pinch or self.pinching or self.scale > 1.01:
+            return
+        vw = max(1, self.get_width())
+        dt = max(0.01, time.monotonic() - self.drag_t0)
+        vel = abs(dx) / dt
+        step_w = vw + self.GAP
+        go_next = dx < 0 and self.next_tex is not None and (abs(dx) > vw * 0.22 or (vel > 500 and abs(dx) > 35))
+        go_prev = dx > 0 and self.prev_tex is not None and (abs(dx) > vw * 0.22 or (vel > 500 and abs(dx) > 35))
+        if go_next:
+            self.animate_swipe(-step_w, done_dir=1)
+        elif go_prev:
+            self.animate_swipe(step_w, done_dir=-1)
+        else:
+            self.animate_swipe(0.0, done_dir=0, duration=0.16)
 
     def tapped(self, _g, presses, px, py):
         if presses == 2:
@@ -206,13 +268,26 @@ class ZoomPicture(Gtk.Widget):
             else:
                 self.zoom_to(2.5, px, py, 1.0, 0.0, 0.0, px, py)
 
-    def do_snapshot(self, snapshot):
-        fw, fh = self.fitted()
+    def draw_tex(self, snapshot, tex, cx_off, cy_off, scale):
+        fw, fh = self.fitted(tex)
         if not fw:
             return
-        w, h = fw * self.scale, fh * self.scale
-        rect = Graphene.Rect().init((self.get_width() - w) / 2 + self.x, (self.get_height() - h) / 2 + self.y, w, h)
-        snapshot.append_texture(self.texture, rect)
+        w, h = fw * scale, fh * scale
+        rect = Graphene.Rect().init((self.get_width() - w) / 2 + cx_off, (self.get_height() - h) / 2 + cy_off, w, h)
+        snapshot.append_texture(tex, rect)
+
+    def do_snapshot(self, snapshot):
+        if not self.texture:
+            return
+        step_w = self.get_width() + self.GAP
+        if self.scale <= 1.01 and abs(self.swipe_x) > 0.5:
+            if self.swipe_x > 0 and self.prev_tex:
+                self.draw_tex(snapshot, self.prev_tex, self.swipe_x - step_w, 0.0, 1.0)
+            elif self.swipe_x < 0 and self.next_tex:
+                self.draw_tex(snapshot, self.next_tex, self.swipe_x + step_w, 0.0, 1.0)
+            self.draw_tex(snapshot, self.texture, self.swipe_x, 0.0, 1.0)
+        else:
+            self.draw_tex(snapshot, self.texture, self.x, self.y, self.scale)
 
     def do_size_allocate(self, *_):
         self.clamp()
@@ -504,11 +579,12 @@ class Camera(Gtk.ApplicationWindow):
     # ---- looking at the photos
     def build_viewer(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["viewer"], visible=False)
+        self.tex_cache = {}
         self.shown = ZoomPicture(self.step)
         self.caption = Gtk.Label(css_classes=["note"], halign=Gtk.Align.CENTER)
         bar = Gtk.Box(spacing=18, halign=Gtk.Align.CENTER, margin_top=14, margin_bottom=20)
-        for icon, fn in (("camera-photo-symbolic", self.close_viewer), ("pan-start-symbolic", lambda: self.step(-1)),
-                         ("pan-end-symbolic", lambda: self.step(1)), ("object-rotate-right-symbolic", self.rotate),
+        for icon, fn in (("camera-photo-symbolic", self.close_viewer), ("pan-start-symbolic", lambda: self.shown.slide_step(-1)),
+                         ("pan-end-symbolic", lambda: self.shown.slide_step(1)), ("object-rotate-right-symbolic", self.rotate),
                          ("user-trash-symbolic", self.delete)):
             b = Gtk.Button(icon_name=icon, css_classes=["round"])
             b.connect("clicked", lambda _b, f=fn: f())
@@ -517,6 +593,19 @@ class Camera(Gtk.ApplicationWindow):
         box.append(self.caption)
         box.append(bar)
         return box
+
+    def load_tex(self, path):
+        if not path:
+            return None
+        try:
+            key = (path, os.path.getmtime(path))
+        except OSError:
+            return None
+        if key not in self.tex_cache:
+            if len(self.tex_cache) > 6:
+                self.tex_cache.clear()
+            self.tex_cache[key] = upright(path)
+        return self.tex_cache[key]
 
     def open_viewer(self):
         if photos():
@@ -530,10 +619,15 @@ class Camera(Gtk.ApplicationWindow):
         if not have:
             return self.close_viewer()
         self.index = max(0, min(len(have) - 1, self.index + d))
-        self.shown.show_photo(upright(have[self.index]))
+        cur = self.load_tex(have[self.index])
+        prev_t = self.load_tex(have[self.index - 1]) if self.index > 0 else None
+        next_t = self.load_tex(have[self.index + 1]) if self.index + 1 < len(have) else None
+        self.shown.show_photo(cur, prev_t, next_t)
         self.caption.set_label(f"{self.index + 1} of {len(have)}")
 
     def close_viewer(self):
+        self.shown.cancel_anim()
+        self.tex_cache.clear()
         self.viewer.set_visible(False)
         self.update_thumb()
         if not self.proc:
