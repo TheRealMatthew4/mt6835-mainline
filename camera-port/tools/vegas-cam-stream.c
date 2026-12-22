@@ -4,6 +4,7 @@
 #include <linux/i2c.h>
 #include <linux/videodev2.h>
 #include <math.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -13,16 +14,18 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-#define IOVA_BASE   0xC8100000UL
+#define IOVA_BASE0  0xC8100000UL
+#define IOVA_BASE1  0xC9100000UL
 #define BUF_MAP_SZ  0x1000000UL
 #define MAX_STRIDE  5120
-#define SAMPLE_W    1632
-#define SAMPLE_H    1224
-#define OUT_W       1224
-#define OUT_H       1632
+#define SAMPLE_W    1024
+#define SAMPLE_H    768
+#define OUT_W       768
+#define OUT_H       1024
 #define OUT_Y_SIZE  (OUT_W * OUT_H)
 #define OUT_UV_SIZE (OUT_Y_SIZE / 4)
 #define OUT_SIZE    (OUT_Y_SIZE + 2 * OUT_UV_SIZE)
+#define NTHREADS    4
 
 enum sensor_type { SENS_OV08D = 0, SENS_S5KKDS = 1, SENS_OV50D = 2 };
 
@@ -85,7 +88,6 @@ static void i2c_wr16_8(int fd, uint16_t addr, uint16_t reg, uint8_t val) {
 static void apply_sensor_ae(int i2c_fd, int sens, float ev_scale) {
     if (i2c_fd < 0) return;
     if (sens == SENS_S5KKDS) {
-        /* S5KKDS (0x2d): exposure 0x0202 (max ~0x1300), gain 0x0204 (0x20=1x..0x200=16x) */
         int total = (int)(ev_scale * 2048.0f);
         if (total < 8) total = 8;
         if (total > 4800 * 16) total = 4800 * 16;
@@ -96,7 +98,6 @@ static void apply_sensor_ae(int i2c_fd, int sens, float ev_scale) {
         i2c_wr16(i2c_fd, 0x2d, 0x0202, (uint16_t)exp);
         i2c_wr16(i2c_fd, 0x2d, 0x0204, (uint16_t)gain);
     } else if (sens == SENS_OV50D) {
-        /* OV50D (0x10): shutter (shutter<<1) in 0x3500..0x3502, gain (0x100=1x) in 0x3508..0x3509 */
         int total = (int)(ev_scale * 1600.0f);
         if (total < 8) total = 8;
         if (total > 3900 * 16) total = 3900 * 16;
@@ -111,7 +112,6 @@ static void apply_sensor_ae(int i2c_fd, int sens, float ev_scale) {
         i2c_wr16_8(i2c_fd, 0x10, 0x3508, (uint8_t)((gain >> 8) & 0xFF));
         i2c_wr16_8(i2c_fd, 0x10, 0x3509, (uint8_t)(gain & 0xFF));
     } else {
-        /* OV08D (0x10, page 1): exposure 0x03/0x04, gain 0x24 */
         int total = (int)(ev_scale * 1024.0f);
         if (total < 4) total = 4;
         if (total > 2400 * 15) total = 2400 * 15;
@@ -127,7 +127,7 @@ static void apply_sensor_ae(int i2c_fd, int sens, float ev_scale) {
     }
 }
 
-static int setup_hw(int mem_fd, volatile uint32_t **sv_out, uint8_t **buf_out) {
+static int setup_hw(int mem_fd, int buf_fd, volatile uint32_t **sv_out, uint8_t **buf0_out, uint8_t **buf1_out) {
     write_cmdq("m 0\n");
     write_cmdq("s bb00ffa7 c8000000 cc000000\n");
 
@@ -141,8 +141,9 @@ static int setup_hw(int mem_fd, volatile uint32_t **sv_out, uint8_t **buf_out) {
     }
 
     volatile uint32_t *sv = mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED, mem_fd, 0x1A092000);
-    uint8_t *buf = mmap(NULL, BUF_MAP_SZ, PROT_READ | PROT_WRITE, MAP_SHARED, mem_fd, IOVA_BASE);
-    if (sv == MAP_FAILED || buf == MAP_FAILED) return -1;
+    uint8_t *buf0 = mmap(NULL, BUF_MAP_SZ, PROT_READ | PROT_WRITE, MAP_SHARED, buf_fd, IOVA_BASE0);
+    uint8_t *buf1 = mmap(NULL, BUF_MAP_SZ, PROT_READ | PROT_WRITE, MAP_SHARED, buf_fd, IOVA_BASE1);
+    if (sv == MAP_FAILED || buf0 == MAP_FAILED || buf1 == MAP_FAILED) return -1;
 
     wr32(sv, 0x134, 0);
     wr32(sv, 0x014, 0);
@@ -166,7 +167,7 @@ static int setup_hw(int mem_fd, volatile uint32_t **sv_out, uint8_t **buf_out) {
     wr32(sv, 0xA00, 0);
     wr32(sv, 0x800, 0);
     wr32(sv, 0x418, 0x61000000);
-    wr32(sv, 0x420, IOVA_BASE);
+    wr32(sv, 0x420, IOVA_BASE0);
     wr32(sv, 0x424, 0);
     wr32(sv, 0x428, 0);
     wr32(sv, 0x430, g_src_stride - 1);
@@ -176,7 +177,8 @@ static int setup_hw(int mem_fd, volatile uint32_t **sv_out, uint8_t **buf_out) {
     wr32(sv, 0x014, 1);
 
     *sv_out = sv;
-    *buf_out = buf;
+    *buf0_out = buf0;
+    *buf1_out = buf1;
     return 0;
 }
 
@@ -208,6 +210,173 @@ static inline void isp_pixel(int r_raw, int g_raw, int b_raw,
     *r_out = lut[r_c];
     *g_out = lut[g_c];
     *b_out = lut[b_c];
+}
+
+struct prev_task {
+    int y_start, y_end;
+    const uint8_t *buf;
+    uint8_t *y_plane, *u_plane, *v_plane;
+    const uint8_t *lut;
+    int is_grbg, rg_fp, bg_fp;
+    int crop_w, crop_h, off_x, off_y;
+    uint64_t sum_r, sum_g, sum_b;
+    uint64_t hi_r, hi_g, hi_b;
+    uint64_t ae_sum;
+    uint32_t wb_cnt, hi_cnt, ae_cnt, clip_cnt, tot_cnt;
+};
+
+static void *prev_worker(void *arg) {
+    struct prev_task *t = (struct prev_task *)arg;
+    uint8_t row0_buf[MAX_STRIDE] __attribute__((aligned(16)));
+    uint8_t row1_buf[MAX_STRIDE] __attribute__((aligned(16)));
+    int stride = g_src_stride;
+    int is_grbg = t->is_grbg, rg_fp = t->rg_fp, bg_fp = t->bg_fp;
+    const uint8_t *lut = t->lut;
+    int crop_w = t->crop_w, crop_h = t->crop_h, off_x = t->off_x, off_y = t->off_y;
+
+    uint64_t sum_r = 0, sum_g = 0, sum_b = 0;
+    uint64_t hi_r = 0, hi_g = 0, hi_b = 0, ae_sum = 0;
+    uint32_t wb_cnt = 0, hi_cnt = 0, ae_cnt = 0, clip_cnt = 0, tot_cnt = 0;
+
+    for (int oy = t->y_start; oy < t->y_end; oy++) {
+        int sy = off_y + (((oy * (crop_h >> 1)) / SAMPLE_H) << 1);
+        const uint8_t *src0 = t->buf + (size_t)sy * stride;
+        memcpy(row0_buf, src0, stride);
+        memcpy(row1_buf, src0 + stride, stride);
+        int dx = SAMPLE_H - 1 - oy;
+        int uv_x = dx >> 1;
+        int uv_col = (dx & 1) == 0;
+        int in_center_y = (oy >= SAMPLE_H / 4 && oy < (SAMPLE_H * 3) / 4);
+        int do_stats = (oy & 1) == 0;
+
+        for (int ox = 0; ox < SAMPLE_W; ox++) {
+            int sx = off_x + (((ox * (crop_w >> 1)) / SAMPLE_W) << 1);
+            int boff = (sx >> 2) * 5;
+            int shift = (sx & 2) ? 20 : 0;
+            uint64_t w0 = (uint64_t)row0_buf[boff] | ((uint64_t)row0_buf[boff+1]<<8) |
+                          ((uint64_t)row0_buf[boff+2]<<16) | ((uint64_t)row0_buf[boff+3]<<24) |
+                          ((uint64_t)row0_buf[boff+4]<<32);
+            uint64_t w1 = (uint64_t)row1_buf[boff] | ((uint64_t)row1_buf[boff+1]<<8) |
+                          ((uint64_t)row1_buf[boff+2]<<16) | ((uint64_t)row1_buf[boff+3]<<24) |
+                          ((uint64_t)row1_buf[boff+4]<<32);
+            int p00 = (int)((w0 >> shift) & 0x3FF);
+            int p01 = (int)((w0 >> (shift + 10)) & 0x3FF);
+            int p10 = (int)((w1 >> shift) & 0x3FF);
+            int p11 = (int)((w1 >> (shift + 10)) & 0x3FF);
+
+            int r_raw, g_raw, b_raw;
+            if (is_grbg) {
+                g_raw = (p00 + p11) >> 1;
+                r_raw = p01;
+                b_raw = p10;
+            } else {
+                r_raw = p00;
+                g_raw = (p01 + p10) >> 1;
+                b_raw = p11;
+            }
+
+            if (do_stats && (ox & 1) == 0) {
+                int rn = r_raw > 76 ? r_raw - 76 : 0;
+                int gn = g_raw > 76 ? g_raw - 76 : 0;
+                int bn = b_raw > 76 ? b_raw - 76 : 0;
+                if (gn > 10 && g_raw < 900 && r_raw < 900 && b_raw < 900) {
+                    sum_r += (uint64_t)rn;
+                    sum_g += (uint64_t)gn;
+                    sum_b += (uint64_t)bn;
+                    wb_cnt++;
+                    if (gn > 350 && rn > 180 && bn > 180) {
+                        hi_r += (uint64_t)rn;
+                        hi_g += (uint64_t)gn;
+                        hi_b += (uint64_t)bn;
+                        hi_cnt++;
+                    }
+                }
+                tot_cnt++;
+                if (g_raw >= 920 || r_raw >= 920 || b_raw >= 920) clip_cnt++;
+                if (in_center_y && ox >= SAMPLE_W / 6 && ox < (SAMPLE_W * 5) / 6) {
+                    ae_sum += (uint64_t)gn;
+                    ae_cnt++;
+                }
+            }
+
+            int r, g, b;
+            isp_pixel(r_raw, g_raw, b_raw, rg_fp, bg_fp, lut, &r, &g, &b);
+
+            t->y_plane[ox * OUT_W + dx] = clamp_u8(((66 * r + 129 * g + 25 * b + 128) >> 8) + 16);
+            if (uv_col && (ox & 1) == 0) {
+                int uv_idx = (ox >> 1) * (OUT_W >> 1) + uv_x;
+                t->u_plane[uv_idx] = clamp_u8(((-38 * r - 74 * g + 112 * b + 128) >> 8) + 128);
+                t->v_plane[uv_idx] = clamp_u8(((112 * r - 94 * g - 18 * b + 128) >> 8) + 128);
+            }
+        }
+    }
+
+    t->sum_r = sum_r; t->sum_g = sum_g; t->sum_b = sum_b;
+    t->hi_r = hi_r; t->hi_g = hi_g; t->hi_b = hi_b;
+    t->ae_sum = ae_sum;
+    t->wb_cnt = wb_cnt; t->hi_cnt = hi_cnt; t->ae_cnt = ae_cnt;
+    t->clip_cnt = clip_cnt; t->tot_cnt = tot_cnt;
+    return NULL;
+}
+
+struct snap_task {
+    int cy_start, cy_end;
+    const uint16_t *bayer;
+    uint8_t *rgb;
+    const uint8_t *lut;
+    int w, h, crop_w, crop_h, off_x, off_y;
+    int is_grbg, rg_fp, bg_fp;
+};
+
+static void *snap_worker(void *arg) {
+    struct snap_task *t = (struct snap_task *)arg;
+    int w = t->w, h = t->h, crop_w = t->crop_w, crop_h = t->crop_h;
+    int off_x = t->off_x, off_y = t->off_y;
+    int is_grbg = t->is_grbg, rg_fp = t->rg_fp, bg_fp = t->bg_fp;
+    const uint8_t *lut = t->lut;
+
+    for (int cy = t->cy_start; cy < t->cy_end; cy++) {
+        int y = off_y + cy;
+        int ym = y ? y - 1 : 1;
+        int yp = (y < h - 1) ? y + 1 : h - 2;
+        const uint16_t *rm = t->bayer + (size_t)ym * w;
+        const uint16_t *rc = t->bayer + (size_t)y * w;
+        const uint16_t *rp = t->bayer + (size_t)yp * w;
+        int dx = crop_h - 1 - cy;
+
+        for (int cx = 0; cx < crop_w; cx++) {
+            int x = off_x + cx;
+            int xm = x ? x - 1 : 1;
+            int xp = (x < w - 1) ? x + 1 : w - 2;
+            int c = rc[x];
+            int havg = (rc[xm] + rc[xp]) >> 1;
+            int vavg = (rm[x] + rp[x]) >> 1;
+            int hv = (rc[xm] + rc[xp] + rm[x] + rp[x]) >> 2;
+            int diag = (rm[xm] + rm[xp] + rp[xm] + rp[xp]) >> 2;
+
+            int r_raw, g_raw, b_raw;
+            int p = ((y & 1) << 1) | (x & 1);
+            if (is_grbg) {
+                if (p == 0)      { r_raw = havg; g_raw = c;  b_raw = vavg; }
+                else if (p == 1) { r_raw = c;    g_raw = hv; b_raw = diag; }
+                else if (p == 2) { r_raw = diag; g_raw = hv; b_raw = c; }
+                else             { r_raw = vavg; g_raw = c;  b_raw = havg; }
+            } else {
+                if (p == 0)      { r_raw = c;    g_raw = hv; b_raw = diag; }
+                else if (p == 1) { r_raw = havg; g_raw = c;  b_raw = vavg; }
+                else if (p == 2) { r_raw = vavg; g_raw = c;  b_raw = havg; }
+                else             { r_raw = diag; g_raw = hv; b_raw = c; }
+            }
+
+            int r, g, b;
+            isp_pixel(r_raw, g_raw, b_raw, rg_fp, bg_fp, lut, &r, &g, &b);
+            size_t o = ((size_t)cx * crop_h + dx) * 3;
+            t->rgb[o] = (uint8_t)r;
+            t->rgb[o + 1] = (uint8_t)g;
+            t->rgb[o + 2] = (uint8_t)b;
+        }
+    }
+    return NULL;
 }
 
 static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
@@ -246,48 +415,21 @@ static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
         }
     }
 
-    /* Bilinear Bayer demosaic + 90 deg CW rotation -> crop_h x crop_w RGB24 */
-    for (int cy = 0; cy < crop_h; cy++) {
-        int y = off_y + cy;
-        int ym = y ? y - 1 : 1;
-        int yp = (y < h - 1) ? y + 1 : h - 2;
-        const uint16_t *rm = bayer + (size_t)ym * w;
-        const uint16_t *rc = bayer + (size_t)y * w;
-        const uint16_t *rp = bayer + (size_t)yp * w;
-        int dx = crop_h - 1 - cy;
-
-        for (int cx = 0; cx < crop_w; cx++) {
-            int x = off_x + cx;
-            int xm = x ? x - 1 : 1;
-            int xp = (x < w - 1) ? x + 1 : w - 2;
-            int c = rc[x];
-            int havg = (rc[xm] + rc[xp]) >> 1;
-            int vavg = (rm[x] + rp[x]) >> 1;
-            int hv = (rc[xm] + rc[xp] + rm[x] + rp[x]) >> 2;
-            int diag = (rm[xm] + rm[xp] + rp[xm] + rp[xp]) >> 2;
-
-            int r_raw, g_raw, b_raw;
-            int p = ((y & 1) << 1) | (x & 1);
-            if (is_grbg) {
-                if (p == 0)      { r_raw = havg; g_raw = c;  b_raw = vavg; }
-                else if (p == 1) { r_raw = c;    g_raw = hv; b_raw = diag; }
-                else if (p == 2) { r_raw = diag; g_raw = hv; b_raw = c; }
-                else             { r_raw = vavg; g_raw = c;  b_raw = havg; }
-            } else {
-                if (p == 0)      { r_raw = c;    g_raw = hv; b_raw = diag; }
-                else if (p == 1) { r_raw = havg; g_raw = c;  b_raw = vavg; }
-                else if (p == 2) { r_raw = vavg; g_raw = c;  b_raw = havg; }
-                else             { r_raw = diag; g_raw = hv; b_raw = c; }
-            }
-
-            int r, g, b;
-            isp_pixel(r_raw, g_raw, b_raw, rg_fp, bg_fp, lut, &r, &g, &b);
-            size_t o = ((size_t)cx * crop_h + dx) * 3;
-            rgb[o] = (uint8_t)r;
-            rgb[o + 1] = (uint8_t)g;
-            rgb[o + 2] = (uint8_t)b;
-        }
+    pthread_t th[NTHREADS];
+    struct snap_task st[NTHREADS];
+    for (int i = 0; i < NTHREADS; i++) {
+        st[i] = (struct snap_task){
+            .cy_start = (crop_h * i) / NTHREADS,
+            .cy_end = (crop_h * (i + 1)) / NTHREADS,
+            .bayer = bayer, .rgb = rgb, .lut = lut,
+            .w = w, .h = h, .crop_w = crop_w, .crop_h = crop_h,
+            .off_x = off_x, .off_y = off_y,
+            .is_grbg = is_grbg, .rg_fp = rg_fp, .bg_fp = bg_fp,
+        };
+        if (i < NTHREADS - 1) pthread_create(&th[i], NULL, snap_worker, &st[i]);
     }
+    snap_worker(&st[NTHREADS - 1]);
+    for (int i = 0; i < NTHREADS - 1; i++) pthread_join(th[i], NULL);
 
     FILE *sf = fopen("/run/vegas-cam-snap.size", "w");
     if (sf) {
@@ -311,16 +453,12 @@ static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
 
 static void build_tone_lut(uint8_t lut[1024], float gain) {
     for (int i = 0; i < 1024; i++) {
-        /* Input is black-subtracted, WB'd, clamped, and linear-CCM'd in 0..1023 */
         float x = (float)i * gain * 1.18f / 947.0f;
-        /* Filmic highlight rolloff preserving white fence/sky detail */
         float y = (x * (1.0f + 0.10f * x)) / (1.0f + 0.36f * x);
         if (y > 1.0f) y = 1.0f;
-        /* True IEC sRGB transfer function (linear toe keeps shadows deep) */
         float g = (y <= 0.0031308f) ? (12.92f * y) : (1.055f * powf(y, 1.0f / 2.4f) - 0.055f);
         if (g < 0.0f) g = 0.0f;
         if (g > 1.0f) g = 1.0f;
-        /* Crisp S-curve for outdoor depth (matches 5.15 shadow/midtone contrast) */
         g = g * g * (3.0f - 2.0f * g) * 0.45f + g * 0.55f;
         lut[i] = clamp_u8((int)(g * 246.0f + 0.5f));
     }
@@ -344,11 +482,13 @@ int main(int argc, char **argv) {
     signal(SIGUSR1, on_snap);
 
     int mem_fd = open("/dev/mem", O_RDWR | O_SYNC);
-    if (mem_fd < 0) { perror("open /dev/mem"); return 1; }
+    int buf_fd = open("/dev/mem", O_RDWR);
+    if (mem_fd < 0 || buf_fd < 0) { perror("open /dev/mem"); return 1; }
 
     volatile uint32_t *sv = NULL;
-    uint8_t *buf = NULL;
-    if (setup_hw(mem_fd, &sv, &buf) < 0) { perror("setup_hw"); return 1; }
+    uint8_t *bufs[2] = { NULL, NULL };
+    uint32_t iovas[2] = { (uint32_t)IOVA_BASE0, (uint32_t)IOVA_BASE1 };
+    if (setup_hw(mem_fd, buf_fd, &sv, &bufs[0], &bufs[1]) < 0) { perror("setup_hw"); return 1; }
 
     const char *i2c_dev = (sens == SENS_S5KKDS) ? "/dev/i2c-9" : (sens == SENS_OV50D ? "/dev/i2c-6" : "/dev/i2c-8");
     int i2c_fd = open(i2c_dev, O_RDWR);
@@ -378,26 +518,30 @@ int main(int argc, char **argv) {
     build_tone_lut(lut, dig_gain);
     apply_sensor_ae(i2c_fd, sens, ev_scale);
 
-    uint8_t *y_sharp = malloc(OUT_Y_SIZE);
-    uint8_t row0_buf[MAX_STRIDE] __attribute__((aligned(16)));
-    uint8_t row1_buf[MAX_STRIDE] __attribute__((aligned(16)));
-
     fprintf(stderr, "vegas-cam-stream: streaming %dx%d YU12 (%s) to %s\n",
-            OUT_W, OUT_H, is_grbg ? "grbg" : "rggb", vdev);
+            OUT_W, OUT_H, sens == SENS_OV50D ? "ov50d" : (is_grbg ? "grbg" : "rggb"), vdev);
+
+    /* Kick off first frame into bufs[0] */
+    int cur = 0;
+    wr32(sv, 0x420, iovas[cur]);
+    wr32(sv, 0x01C, 0xFFFFFFFF);
+    wr32(sv, 0x134, 1);
 
     while (running) {
-        wr32(sv, 0x01C, 0xFFFFFFFF);
-        wr32(sv, 0x134, 1);
         for (int i = 0; i < 600 && running; i++) {
             if (rd32(sv, 0x01C) & 0x408) break;
-            usleep(500);
+            usleep(300);
         }
         wr32(sv, 0x134, 0);
+        if (!running) break;
 
-        uint64_t sum_r = 0, sum_g = 0, sum_b = 0;
-        uint64_t hi_r = 0, hi_g = 0, hi_b = 0;
-        uint64_t ae_sum = 0;
-        uint32_t wb_cnt = 0, hi_cnt = 0, ae_cnt = 0, clip_cnt = 0, tot_cnt = 0;
+        uint8_t *ready_buf = bufs[cur];
+        cur ^= 1;
+        /* Immediately start DMA for the NEXT frame into the other buffer while CPU processes ready_buf */
+        wr32(sv, 0x420, iovas[cur]);
+        wr32(sv, 0x01C, 0xFFFFFFFF);
+        wr32(sv, 0x134, 1);
+
         int rg_fp = (int)(r_gain * 256.0f + 0.5f);
         int bg_fp = (int)(b_gain * 256.0f + 0.5f);
 
@@ -409,108 +553,41 @@ int main(int argc, char **argv) {
         int off_x = ((g_src_w - crop_w) >> 1) & ~1;
         int off_y = ((g_src_h - crop_h) >> 1) & ~1;
 
-        /* 2x2 Bayer quad -> 1 pixel (cropped by zoom, scaled to 1632x1224 -> rotated 90 deg CW 1224x1632) */
-        for (int oy = 0; oy < SAMPLE_H; oy++) {
-            int sy = off_y + (((oy * (crop_h >> 1)) / SAMPLE_H) << 1);
-            const uint8_t *src0 = buf + (size_t)sy * g_src_stride;
-            memcpy(row0_buf, src0, g_src_stride);
-            memcpy(row1_buf, src0 + g_src_stride, g_src_stride);
-            int dx = SAMPLE_H - 1 - oy;
-            int uv_x = dx >> 1;
-            int uv_col = (dx & 1) == 0;
-            int in_center_y = (oy >= SAMPLE_H / 4 && oy < (SAMPLE_H * 3) / 4);
+        pthread_t th[NTHREADS];
+        struct prev_task pt[NTHREADS];
+        for (int i = 0; i < NTHREADS; i++) {
+            pt[i] = (struct prev_task){
+                .y_start = (SAMPLE_H * i) / NTHREADS,
+                .y_end = (SAMPLE_H * (i + 1)) / NTHREADS,
+                .buf = ready_buf,
+                .y_plane = y_plane, .u_plane = u_plane, .v_plane = v_plane,
+                .lut = lut, .is_grbg = is_grbg, .rg_fp = rg_fp, .bg_fp = bg_fp,
+                .crop_w = crop_w, .crop_h = crop_h, .off_x = off_x, .off_y = off_y,
+            };
+            if (i < NTHREADS - 1) pthread_create(&th[i], NULL, prev_worker, &pt[i]);
+        }
+        prev_worker(&pt[NTHREADS - 1]);
+        for (int i = 0; i < NTHREADS - 1; i++) pthread_join(th[i], NULL);
 
-            for (int ox = 0; ox < SAMPLE_W; ox += 2) {
-                int sx0 = off_x + (((ox * (crop_w >> 1)) / SAMPLE_W) << 1);
-                int sx1 = off_x + ((((ox + 1) * (crop_w >> 1)) / SAMPLE_W) << 1);
-                int sx_arr[2] = { sx0, sx1 };
-                for (int q = 0; q < 2; q++) {
-                    int sx = sx_arr[q];
-                    int boff = (sx >> 2) * 5;
-                    int shift = (sx & 2) ? 20 : 0;
-                    uint64_t w0 = (uint64_t)row0_buf[boff] | ((uint64_t)row0_buf[boff+1]<<8) | ((uint64_t)row0_buf[boff+2]<<16) | ((uint64_t)row0_buf[boff+3]<<24) | ((uint64_t)row0_buf[boff+4]<<32);
-                    uint64_t w1 = (uint64_t)row1_buf[boff] | ((uint64_t)row1_buf[boff+1]<<8) | ((uint64_t)row1_buf[boff+2]<<16) | ((uint64_t)row1_buf[boff+3]<<24) | ((uint64_t)row1_buf[boff+4]<<32);
-                    int p00 = (int)((w0 >> shift) & 0x3FF);
-                    int p01 = (int)((w0 >> (shift + 10)) & 0x3FF);
-                    int p10 = (int)((w1 >> shift) & 0x3FF);
-                    int p11 = (int)((w1 >> (shift + 10)) & 0x3FF);
-
-                    int r_raw, g_raw, b_raw;
-                    if (is_grbg) {
-                        g_raw = (p00 + p11) >> 1;
-                        r_raw = p01;
-                        b_raw = p10;
-                    } else {
-                        r_raw = p00;
-                        g_raw = (p01 + p10) >> 1;
-                        b_raw = p11;
-                    }
-
-                    int rn = r_raw > 76 ? r_raw - 76 : 0;
-                    int gn = g_raw > 76 ? g_raw - 76 : 0;
-                    int bn = b_raw > 76 ? b_raw - 76 : 0;
-
-                    if (gn > 10 && g_raw < 900 && r_raw < 900 && b_raw < 900) {
-                        sum_r += (uint64_t)rn;
-                        sum_g += (uint64_t)gn;
-                        sum_b += (uint64_t)bn;
-                        wb_cnt++;
-                        /* Bright neutral white-patch pixels for AWB (avoids green-foliage bias) */
-                        if (gn > 350 && rn > 180 && bn > 180) {
-                            hi_r += (uint64_t)rn;
-                            hi_g += (uint64_t)gn;
-                            hi_b += (uint64_t)bn;
-                            hi_cnt++;
-                        }
-                    }
-                    tot_cnt++;
-                    if (g_raw >= 920 || r_raw >= 920 || b_raw >= 920) clip_cnt++;
-                    if (in_center_y && (ox + q) >= SAMPLE_W / 6 && (ox + q) < (SAMPLE_W * 5) / 6) {
-                        ae_sum += (uint64_t)gn;
-                        ae_cnt++;
-                    }
-
-                    int r, g, b;
-                    isp_pixel(r_raw, g_raw, b_raw, rg_fp, bg_fp, lut, &r, &g, &b);
-
-                    int dy = ox + q;
-                    y_plane[dy * OUT_W + dx] = clamp_u8(((66 * r + 129 * g + 25 * b + 128) >> 8) + 16);
-                    if (uv_col && (dy & 1) == 0) {
-                        int uv_idx = (dy >> 1) * (OUT_W >> 1) + uv_x;
-                        u_plane[uv_idx] = clamp_u8(((-38 * r - 74 * g + 112 * b + 128) >> 8) + 128);
-                        v_plane[uv_idx] = clamp_u8(((112 * r - 94 * g - 18 * b + 128) >> 8) + 128);
-                    }
-                }
-            }
+        uint64_t sum_r = 0, sum_g = 0, sum_b = 0;
+        uint64_t hi_r = 0, hi_g = 0, hi_b = 0, ae_sum = 0;
+        uint32_t wb_cnt = 0, hi_cnt = 0, ae_cnt = 0, clip_cnt = 0, tot_cnt = 0;
+        for (int i = 0; i < NTHREADS; i++) {
+            sum_r += pt[i].sum_r; sum_g += pt[i].sum_g; sum_b += pt[i].sum_b;
+            hi_r += pt[i].hi_r; hi_g += pt[i].hi_g; hi_b += pt[i].hi_b;
+            ae_sum += pt[i].ae_sum;
+            wb_cnt += pt[i].wb_cnt; hi_cnt += pt[i].hi_cnt; ae_cnt += pt[i].ae_cnt;
+            clip_cnt += pt[i].clip_cnt; tot_cnt += pt[i].tot_cnt;
         }
 
-        /* Fast 3x3 unsharp mask on Y plane with noise coring for crisp foliage */
-        if (y_sharp) {
-            memcpy(y_sharp, y_plane, OUT_Y_SIZE);
-            for (int y = 1; y < OUT_H - 1; y++) {
-                uint8_t *dst = y_plane + y * OUT_W;
-                const uint8_t *s0 = y_sharp + (y - 1) * OUT_W;
-                const uint8_t *s1 = y_sharp + y * OUT_W;
-                const uint8_t *s2 = y_sharp + (y + 1) * OUT_W;
-                for (int x = 1; x < OUT_W - 1; x++) {
-                    int c = s1[x];
-                    int lap = 4 * c - s0[x] - s2[x] - s1[x - 1] - s1[x + 1];
-                    if (lap > 4 || lap < -4) {
-                        int v = c + ((lap * 7) >> 4);
-                        dst[x] = v < 16 ? 16 : (v > 235 ? 235 : (uint8_t)v);
-                    }
-                }
-            }
-        }
-
-        if (hi_cnt > 500) {
+        if (hi_cnt > 120) {
             float tr = (float)hi_g / (float)hi_r;
             float tb = (float)hi_g / (float)hi_b;
             if (tr < 0.9f) tr = 0.9f; else if (tr > 2.4f) tr = 2.4f;
             if (tb < 0.9f) tb = 0.9f; else if (tb > 2.4f) tb = 2.4f;
             r_gain = r_gain * 0.70f + tr * 0.30f;
             b_gain = b_gain * 0.70f + tb * 0.30f;
-        } else if (wb_cnt > 100) {
+        } else if (wb_cnt > 50) {
             float tr = (float)sum_g / (float)sum_r;
             float tb = (float)sum_g / (float)sum_b;
             if (tr < 1.0f) tr = 1.0f; else if (tr > 2.2f) tr = 2.2f;
@@ -519,10 +596,9 @@ int main(int argc, char **argv) {
             b_gain = b_gain * 0.80f + tb * 0.20f;
         }
 
-        if (ae_cnt > 100) {
+        if (ae_cnt > 50) {
             float center_g = (float)ae_sum / (float)ae_cnt;
             float clip_frac = tot_cnt ? ((float)clip_cnt / (float)tot_cnt) : 0.0f;
-            /* Target ~250/951 (~26% linear) with highlight protection for white fences/sky */
             float target = (clip_frac > 0.08f) ? 210.0f : 250.0f;
             float ratio = target / (center_g > 2.0f ? center_g : 2.0f);
             if (ratio > 1.50f) ratio = 1.50f;
@@ -542,7 +618,7 @@ int main(int argc, char **argv) {
 
         if (snap_req) {
             snap_req = 0;
-            save_fullres_snap(buf, is_grbg, rg_fp, bg_fp, lut, zoom);
+            save_fullres_snap(ready_buf, is_grbg, rg_fp, bg_fp, lut, zoom);
         }
 
         if (write(vfd, yuv, OUT_SIZE) < 0 && errno != EAGAIN) {
@@ -552,12 +628,13 @@ int main(int argc, char **argv) {
     }
 
     wr32(sv, 0x134, 0);
-    free(y_sharp);
     free(yuv);
     if (i2c_fd >= 0) close(i2c_fd);
     close(vfd);
-    munmap(buf, BUF_MAP_SZ);
+    munmap(bufs[0], BUF_MAP_SZ);
+    munmap(bufs[1], BUF_MAP_SZ);
     munmap((void *)sv, 0x1000);
+    close(buf_fd);
     close(mem_fd);
     return 0;
 }
