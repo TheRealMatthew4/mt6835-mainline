@@ -67,9 +67,15 @@ def save_fullres_jpeg(path):
         return False
     for _ in range(60):
         if os.path.exists(snap):
+            dim = "2448x3264"
+            try:
+                sw, sh = open("/run/vegas-cam-snap.size").read().strip().split()
+                dim = f"{int(sw)}x{int(sh)}"
+            except Exception:
+                pass
             p = subprocess.run(
                 ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                 "-s", "2448x3264", "-i", snap, "-vf", "unsharp=5:5:0.7:5:5:0.0", "-q:v", "2", path],
+                 "-s", dim, "-i", snap, "-vf", "unsharp=5:5:0.7:5:5:0.0", "-q:v", "2", path],
             )
             try:
                 os.unlink(snap)

@@ -14,10 +14,8 @@
 #include <unistd.h>
 
 #define IOVA_BASE   0xC8100000UL
-#define SRC_W       3264
-#define SRC_H       2448
-#define SRC_STRIDE  4080
-#define FRAME_SIZE  (SRC_STRIDE * SRC_H)
+#define BUF_MAP_SZ  0x1000000UL
+#define MAX_STRIDE  5120
 #define SAMPLE_W    1632
 #define SAMPLE_H    1224
 #define OUT_W       1224
@@ -25,6 +23,12 @@
 #define OUT_Y_SIZE  (OUT_W * OUT_H)
 #define OUT_UV_SIZE (OUT_Y_SIZE / 4)
 #define OUT_SIZE    (OUT_Y_SIZE + 2 * OUT_UV_SIZE)
+
+enum sensor_type { SENS_OV08D = 0, SENS_S5KKDS = 1, SENS_OV50D = 2 };
+
+static int g_src_w = 3264;
+static int g_src_h = 2448;
+static int g_src_stride = 4080;
 
 static volatile int running = 1;
 static volatile int snap_req = 0;
@@ -60,9 +64,16 @@ static void i2c_wr8(int fd, uint16_t addr, uint8_t reg, uint8_t val) {
     ioctl(fd, I2C_RDWR, &data);
 }
 
-static void apply_sensor_ae(int i2c_fd, int is_grbg, float ev_scale) {
+static void i2c_wr16_8(int fd, uint16_t addr, uint16_t reg, uint8_t val) {
+    uint8_t b[3] = { (uint8_t)(reg >> 8), (uint8_t)(reg & 0xFF), val };
+    struct i2c_msg msg = { .addr = addr, .flags = 0, .len = 3, .buf = b };
+    struct i2c_rdwr_ioctl_data data = { .msgs = &msg, .nmsgs = 1 };
+    ioctl(fd, I2C_RDWR, &data);
+}
+
+static void apply_sensor_ae(int i2c_fd, int sens, float ev_scale) {
     if (i2c_fd < 0) return;
-    if (is_grbg) {
+    if (sens == SENS_S5KKDS) {
         /* S5KKDS (0x2d): exposure 0x0202 (max ~0x1300), gain 0x0204 (0x20=1x..0x200=16x) */
         int total = (int)(ev_scale * 2048.0f);
         if (total < 8) total = 8;
@@ -73,6 +84,21 @@ static void apply_sensor_ae(int i2c_fd, int is_grbg, float ev_scale) {
         if (gain > 512) gain = 512;
         i2c_wr16(i2c_fd, 0x2d, 0x0202, (uint16_t)exp);
         i2c_wr16(i2c_fd, 0x2d, 0x0204, (uint16_t)gain);
+    } else if (sens == SENS_OV50D) {
+        /* OV50D (0x10): shutter (shutter<<1) in 0x3500..0x3502, gain (0x100=1x) in 0x3508..0x3509 */
+        int total = (int)(ev_scale * 1600.0f);
+        if (total < 8) total = 8;
+        if (total > 3900 * 16) total = 3900 * 16;
+        int exp = total > 3900 ? 3900 : total;
+        int gain = (total * 256) / exp;
+        if (gain < 256) gain = 256;
+        if (gain > 4096) gain = 4096;
+        int sh2 = exp << 1;
+        i2c_wr16_8(i2c_fd, 0x10, 0x3500, (uint8_t)((sh2 >> 16) & 0xFF));
+        i2c_wr16_8(i2c_fd, 0x10, 0x3501, (uint8_t)((sh2 >> 8) & 0xFF));
+        i2c_wr16_8(i2c_fd, 0x10, 0x3502, (uint8_t)(sh2 & 0xFF));
+        i2c_wr16_8(i2c_fd, 0x10, 0x3508, (uint8_t)((gain >> 8) & 0xFF));
+        i2c_wr16_8(i2c_fd, 0x10, 0x3509, (uint8_t)(gain & 0xFF));
     } else {
         /* OV08D (0x10, page 1): exposure 0x03/0x04, gain 0x24 */
         int total = (int)(ev_scale * 1024.0f);
@@ -104,7 +130,7 @@ static int setup_hw(int mem_fd, volatile uint32_t **sv_out, uint8_t **buf_out) {
     }
 
     volatile uint32_t *sv = mmap(NULL, 0x1000, PROT_READ | PROT_WRITE, MAP_SHARED, mem_fd, 0x1A092000);
-    uint8_t *buf = mmap(NULL, 0xA00000, PROT_READ | PROT_WRITE, MAP_SHARED, mem_fd, IOVA_BASE);
+    uint8_t *buf = mmap(NULL, BUF_MAP_SZ, PROT_READ | PROT_WRITE, MAP_SHARED, mem_fd, IOVA_BASE);
     if (sv == MAP_FAILED || buf == MAP_FAILED) return -1;
 
     wr32(sv, 0x134, 0);
@@ -122,8 +148,8 @@ static int setup_hw(int mem_fd, volatile uint32_t **sv_out, uint8_t **buf_out) {
     wr32(sv, 0x038, 0x01000000);
     wr32(sv, 0x048, 0);
     wr32(sv, 0x04C, 0x00000049);
-    wr32(sv, 0x138, SRC_W << 16);
-    wr32(sv, 0x13C, SRC_H << 16);
+    wr32(sv, 0x138, g_src_w << 16);
+    wr32(sv, 0x13C, g_src_h << 16);
     wr32(sv, 0x130, 0x12001);
     wr32(sv, 0x2D0, 0x000E0010);
     wr32(sv, 0xA00, 0);
@@ -132,9 +158,9 @@ static int setup_hw(int mem_fd, volatile uint32_t **sv_out, uint8_t **buf_out) {
     wr32(sv, 0x420, IOVA_BASE);
     wr32(sv, 0x424, 0);
     wr32(sv, 0x428, 0);
-    wr32(sv, 0x430, SRC_STRIDE - 1);
-    wr32(sv, 0x434, SRC_H - 1);
-    wr32(sv, 0x438, 0x08070FF0);
+    wr32(sv, 0x430, g_src_stride - 1);
+    wr32(sv, 0x434, g_src_h - 1);
+    wr32(sv, 0x438, 0x08070000u | (uint32_t)g_src_stride);
     wr32(sv, 0x010, 0x00000015);
     wr32(sv, 0x014, 1);
 
@@ -175,74 +201,80 @@ static inline void isp_pixel(int r_raw, int g_raw, int b_raw,
 
 static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
                               int rg_fp, int bg_fp, const uint8_t lut[1024]) {
-    uint16_t *bayer = malloc((size_t)SRC_W * SRC_H * sizeof(uint16_t));
-    uint8_t *rgb = malloc((size_t)SRC_W * SRC_H * 3);
-    uint8_t row_buf[SRC_STRIDE] __attribute__((aligned(16)));
+    int w = g_src_w, h = g_src_h, stride = g_src_stride;
+    uint16_t *bayer = malloc((size_t)w * h * sizeof(uint16_t));
+    uint8_t *rgb = malloc((size_t)w * h * 3);
+    uint8_t row_buf[MAX_STRIDE] __attribute__((aligned(16)));
     if (!bayer || !rgb) {
         free(bayer);
         free(rgb);
         return;
     }
 
-    for (int y = 0; y < SRC_H; y++) {
-        memcpy(row_buf, hw_buf + (size_t)y * SRC_STRIDE, SRC_STRIDE);
-        uint16_t *dst = bayer + (size_t)y * SRC_W;
-        for (int x = 0; x < SRC_W; x += 4) {
+    for (int y = 0; y < h; y++) {
+        memcpy(row_buf, hw_buf + (size_t)y * stride, stride);
+        uint16_t *dst = bayer + (size_t)y * w;
+        for (int x = 0; x < w; x += 4) {
             int boff = (x >> 2) * 5;
-            uint64_t w = (uint64_t)row_buf[boff] | ((uint64_t)row_buf[boff+1]<<8) |
-                         ((uint64_t)row_buf[boff+2]<<16) | ((uint64_t)row_buf[boff+3]<<24) |
-                         ((uint64_t)row_buf[boff+4]<<32);
-            dst[x]     = (uint16_t)(w & 0x3FF);
-            dst[x + 1] = (uint16_t)((w >> 10) & 0x3FF);
-            dst[x + 2] = (uint16_t)((w >> 20) & 0x3FF);
-            dst[x + 3] = (uint16_t)((w >> 30) & 0x3FF);
+            uint64_t word = (uint64_t)row_buf[boff] | ((uint64_t)row_buf[boff+1]<<8) |
+                            ((uint64_t)row_buf[boff+2]<<16) | ((uint64_t)row_buf[boff+3]<<24) |
+                            ((uint64_t)row_buf[boff+4]<<32);
+            dst[x]     = (uint16_t)(word & 0x3FF);
+            dst[x + 1] = (uint16_t)((word >> 10) & 0x3FF);
+            dst[x + 2] = (uint16_t)((word >> 20) & 0x3FF);
+            dst[x + 3] = (uint16_t)((word >> 30) & 0x3FF);
         }
     }
 
-    /* Bilinear Bayer demosaic + 90 deg CW rotation -> 2448x3264 RGB24 */
-    for (int y = 0; y < SRC_H; y++) {
+    /* Bilinear Bayer demosaic + 90 deg CW rotation -> h x w RGB24 */
+    for (int y = 0; y < h; y++) {
         int ym = y ? y - 1 : 1;
-        int yp = (y < SRC_H - 1) ? y + 1 : SRC_H - 2;
-        const uint16_t *rm = bayer + (size_t)ym * SRC_W;
-        const uint16_t *rc = bayer + (size_t)y * SRC_W;
-        const uint16_t *rp = bayer + (size_t)yp * SRC_W;
-        int dx = SRC_H - 1 - y;
+        int yp = (y < h - 1) ? y + 1 : h - 2;
+        const uint16_t *rm = bayer + (size_t)ym * w;
+        const uint16_t *rc = bayer + (size_t)y * w;
+        const uint16_t *rp = bayer + (size_t)yp * w;
+        int dx = h - 1 - y;
 
-        for (int x = 0; x < SRC_W; x++) {
+        for (int x = 0; x < w; x++) {
             int xm = x ? x - 1 : 1;
-            int xp = (x < SRC_W - 1) ? x + 1 : SRC_W - 2;
+            int xp = (x < w - 1) ? x + 1 : w - 2;
             int c = rc[x];
-            int h = (rc[xm] + rc[xp]) >> 1;
-            int v = (rm[x] + rp[x]) >> 1;
+            int havg = (rc[xm] + rc[xp]) >> 1;
+            int vavg = (rm[x] + rp[x]) >> 1;
             int hv = (rc[xm] + rc[xp] + rm[x] + rp[x]) >> 2;
             int diag = (rm[xm] + rm[xp] + rp[xm] + rp[xp]) >> 2;
 
             int r_raw, g_raw, b_raw;
             int p = ((y & 1) << 1) | (x & 1);
             if (is_grbg) {
-                if (p == 0)      { r_raw = h;    g_raw = c;  b_raw = v; }
+                if (p == 0)      { r_raw = havg; g_raw = c;  b_raw = vavg; }
                 else if (p == 1) { r_raw = c;    g_raw = hv; b_raw = diag; }
                 else if (p == 2) { r_raw = diag; g_raw = hv; b_raw = c; }
-                else             { r_raw = v;    g_raw = c;  b_raw = h; }
+                else             { r_raw = vavg; g_raw = c;  b_raw = havg; }
             } else {
                 if (p == 0)      { r_raw = c;    g_raw = hv; b_raw = diag; }
-                else if (p == 1) { r_raw = h;    g_raw = c;  b_raw = v; }
-                else if (p == 2) { r_raw = v;    g_raw = c;  b_raw = h; }
+                else if (p == 1) { r_raw = havg; g_raw = c;  b_raw = vavg; }
+                else if (p == 2) { r_raw = vavg; g_raw = c;  b_raw = havg; }
                 else             { r_raw = diag; g_raw = hv; b_raw = c; }
             }
 
             int r, g, b;
             isp_pixel(r_raw, g_raw, b_raw, rg_fp, bg_fp, lut, &r, &g, &b);
-            size_t o = ((size_t)x * SRC_H + dx) * 3;
+            size_t o = ((size_t)x * h + dx) * 3;
             rgb[o] = (uint8_t)r;
             rgb[o + 1] = (uint8_t)g;
             rgb[o + 2] = (uint8_t)b;
         }
     }
 
+    FILE *sf = fopen("/run/vegas-cam-snap.size", "w");
+    if (sf) {
+        fprintf(sf, "%d %d\n", h, w);
+        fclose(sf);
+    }
     FILE *fp = fopen("/run/vegas-cam-snap.rgb.tmp", "wb");
     if (fp) {
-        size_t total = (size_t)SRC_W * SRC_H * 3;
+        size_t total = (size_t)w * h * 3;
         if (fwrite(rgb, 1, total, fp) == total) {
             fclose(fp);
             rename("/run/vegas-cam-snap.rgb.tmp", "/run/vegas-cam-snap.rgb");
@@ -274,7 +306,17 @@ static void build_tone_lut(uint8_t lut[1024], float gain) {
 
 int main(int argc, char **argv) {
     const char *vdev = (argc > 1) ? argv[1] : "/dev/video10";
-    int is_grbg = (argc > 2 && strcmp(argv[2], "grbg") == 0);
+    int sens = SENS_OV08D;
+    if (argc > 2) {
+        if (strcmp(argv[2], "grbg") == 0) sens = SENS_S5KKDS;
+        else if (strcmp(argv[2], "ov50d") == 0) sens = SENS_OV50D;
+    }
+    if (sens == SENS_OV50D) {
+        g_src_w = 4096;
+        g_src_h = 3072;
+        g_src_stride = 5120;
+    }
+    int is_grbg = (sens == SENS_S5KKDS || sens == SENS_OV50D);
     signal(SIGINT, on_sig);
     signal(SIGTERM, on_sig);
     signal(SIGUSR1, on_snap);
@@ -286,7 +328,8 @@ int main(int argc, char **argv) {
     uint8_t *buf = NULL;
     if (setup_hw(mem_fd, &sv, &buf) < 0) { perror("setup_hw"); return 1; }
 
-    int i2c_fd = open(is_grbg ? "/dev/i2c-9" : "/dev/i2c-8", O_RDWR);
+    const char *i2c_dev = (sens == SENS_S5KKDS) ? "/dev/i2c-9" : (sens == SENS_OV50D ? "/dev/i2c-6" : "/dev/i2c-8");
+    int i2c_fd = open(i2c_dev, O_RDWR);
 
     int vfd = open(vdev, O_RDWR);
     if (vfd < 0) { perror("open v4l2"); return 1; }
@@ -311,11 +354,11 @@ int main(int argc, char **argv) {
     float ev_scale = 0.5f;
     float r_gain = 1.45f, b_gain = 1.45f;
     build_tone_lut(lut, dig_gain);
-    apply_sensor_ae(i2c_fd, is_grbg, ev_scale);
+    apply_sensor_ae(i2c_fd, sens, ev_scale);
 
     uint8_t *y_sharp = malloc(OUT_Y_SIZE);
-    uint8_t row0_buf[SRC_STRIDE] __attribute__((aligned(16)));
-    uint8_t row1_buf[SRC_STRIDE] __attribute__((aligned(16)));
+    uint8_t row0_buf[MAX_STRIDE] __attribute__((aligned(16)));
+    uint8_t row1_buf[MAX_STRIDE] __attribute__((aligned(16)));
 
     fprintf(stderr, "vegas-cam-stream: streaming %dx%d YU12 (%s) to %s\n",
             OUT_W, OUT_H, is_grbg ? "grbg" : "rggb", vdev);
@@ -336,24 +379,27 @@ int main(int argc, char **argv) {
         int rg_fp = (int)(r_gain * 256.0f + 0.5f);
         int bg_fp = (int)(b_gain * 256.0f + 0.5f);
 
-        /* 2x2 Bayer quad -> 1 pixel (1632x1224 -> rotated 90 deg CW 1224x1632) */
+        /* 2x2 Bayer quad -> 1 pixel (scaled to 1632x1224 -> rotated 90 deg CW 1224x1632) */
         for (int oy = 0; oy < SAMPLE_H; oy++) {
-            const uint8_t *src0 = buf + (size_t)(oy * 2) * SRC_STRIDE;
-            memcpy(row0_buf, src0, SRC_STRIDE);
-            memcpy(row1_buf, src0 + SRC_STRIDE, SRC_STRIDE);
+            int sy = ((oy * (g_src_h >> 1)) / SAMPLE_H) << 1;
+            const uint8_t *src0 = buf + (size_t)sy * g_src_stride;
+            memcpy(row0_buf, src0, g_src_stride);
+            memcpy(row1_buf, src0 + g_src_stride, g_src_stride);
             int dx = SAMPLE_H - 1 - oy;
             int uv_x = dx >> 1;
             int uv_col = (dx & 1) == 0;
             int in_center_y = (oy >= SAMPLE_H / 4 && oy < (SAMPLE_H * 3) / 4);
 
             for (int ox = 0; ox < SAMPLE_W; ox += 2) {
-                /* 2 quads (4 pixels) = 5 bytes in MTK 40-bit packed RAW10 */
-                int boff = (ox >> 1) * 5;
-                uint64_t w0 = (uint64_t)row0_buf[boff] | ((uint64_t)row0_buf[boff+1]<<8) | ((uint64_t)row0_buf[boff+2]<<16) | ((uint64_t)row0_buf[boff+3]<<24) | ((uint64_t)row0_buf[boff+4]<<32);
-                uint64_t w1 = (uint64_t)row1_buf[boff] | ((uint64_t)row1_buf[boff+1]<<8) | ((uint64_t)row1_buf[boff+2]<<16) | ((uint64_t)row1_buf[boff+3]<<24) | ((uint64_t)row1_buf[boff+4]<<32);
-
+                int sx0 = ((ox * (g_src_w >> 1)) / SAMPLE_W) << 1;
+                int sx1 = (((ox + 1) * (g_src_w >> 1)) / SAMPLE_W) << 1;
+                int sx_arr[2] = { sx0, sx1 };
                 for (int q = 0; q < 2; q++) {
-                    int shift = q * 20;
+                    int sx = sx_arr[q];
+                    int boff = (sx >> 2) * 5;
+                    int shift = (sx & 2) ? 20 : 0;
+                    uint64_t w0 = (uint64_t)row0_buf[boff] | ((uint64_t)row0_buf[boff+1]<<8) | ((uint64_t)row0_buf[boff+2]<<16) | ((uint64_t)row0_buf[boff+3]<<24) | ((uint64_t)row0_buf[boff+4]<<32);
+                    uint64_t w1 = (uint64_t)row1_buf[boff] | ((uint64_t)row1_buf[boff+1]<<8) | ((uint64_t)row1_buf[boff+2]<<16) | ((uint64_t)row1_buf[boff+3]<<24) | ((uint64_t)row1_buf[boff+4]<<32);
                     int p00 = (int)((w0 >> shift) & 0x3FF);
                     int p01 = (int)((w0 >> (shift + 10)) & 0x3FF);
                     int p10 = (int)((w1 >> shift) & 0x3FF);
@@ -455,7 +501,7 @@ int main(int argc, char **argv) {
                 ev_scale *= (1.0f + (ratio - 1.0f) * 0.55f);
                 if (ev_scale < 0.004f) ev_scale = 0.004f;
                 if (ev_scale > 35.0f) ev_scale = 35.0f;
-                apply_sensor_ae(i2c_fd, is_grbg, ev_scale);
+                apply_sensor_ae(i2c_fd, sens, ev_scale);
                 float new_dg = (ev_scale > 25.0f) ? (1.0f + (ev_scale - 25.0f) * 0.1f) : 1.0f;
                 if (fabsf(new_dg - dig_gain) > 0.05f) {
                     dig_gain = new_dg;
@@ -480,7 +526,7 @@ int main(int argc, char **argv) {
     free(yuv);
     if (i2c_fd >= 0) close(i2c_fd);
     close(vfd);
-    munmap(buf, 0xA00000);
+    munmap(buf, BUF_MAP_SZ);
     munmap((void *)sv, 0x1000);
     close(mem_fd);
     return 0;
