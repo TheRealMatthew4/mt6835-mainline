@@ -16,6 +16,7 @@ case "$K" in
     case "${1:-}" in
     on|switch)
         CAM=$(pick_cam "${2:-}")
+        echo 1.0 > /run/vegas-cam-zoom && chmod 666 /run/vegas-cam-zoom
         systemctl stop vegas-webcam 2>/dev/null || true
         systemctl reset-failed vegas-webcam 2>/dev/null || true
         /usr/local/bin/vegas-cam-ctl stop >/dev/null 2>&1 || true
