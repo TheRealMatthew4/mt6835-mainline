@@ -30,6 +30,17 @@ static int g_src_w = 3264;
 static int g_src_h = 2448;
 static int g_src_stride = 4080;
 
+static float read_zoom(void) {
+    FILE *f = fopen("/run/vegas-cam-zoom", "r");
+    if (!f) return 1.0f;
+    float z = 1.0f;
+    if (fscanf(f, "%f", &z) != 1) z = 1.0f;
+    fclose(f);
+    if (z < 1.0f) z = 1.0f;
+    if (z > 4.0f) z = 4.0f;
+    return z;
+}
+
 static volatile int running = 1;
 static volatile int snap_req = 0;
 static void on_sig(int sig) { (void)sig; running = 0; }
@@ -200,10 +211,17 @@ static inline void isp_pixel(int r_raw, int g_raw, int b_raw,
 }
 
 static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
-                              int rg_fp, int bg_fp, const uint8_t lut[1024]) {
+                              int rg_fp, int bg_fp, const uint8_t lut[1024], float zoom) {
     int w = g_src_w, h = g_src_h, stride = g_src_stride;
+    int crop_w = ((int)(w / zoom)) & ~1;
+    int crop_h = ((int)(h / zoom)) & ~1;
+    if (crop_w < 256) crop_w = 256;
+    if (crop_h < 256) crop_h = 256;
+    int off_x = ((w - crop_w) >> 1) & ~1;
+    int off_y = ((h - crop_h) >> 1) & ~1;
+
     uint16_t *bayer = malloc((size_t)w * h * sizeof(uint16_t));
-    uint8_t *rgb = malloc((size_t)w * h * 3);
+    uint8_t *rgb = malloc((size_t)crop_w * crop_h * 3);
     uint8_t row_buf[MAX_STRIDE] __attribute__((aligned(16)));
     if (!bayer || !rgb) {
         free(bayer);
@@ -211,7 +229,9 @@ static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
         return;
     }
 
-    for (int y = 0; y < h; y++) {
+    int y0 = off_y > 0 ? off_y - 1 : 0;
+    int y1 = (off_y + crop_h < h) ? off_y + crop_h + 1 : h;
+    for (int y = y0; y < y1; y++) {
         memcpy(row_buf, hw_buf + (size_t)y * stride, stride);
         uint16_t *dst = bayer + (size_t)y * w;
         for (int x = 0; x < w; x += 4) {
@@ -226,16 +246,18 @@ static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
         }
     }
 
-    /* Bilinear Bayer demosaic + 90 deg CW rotation -> h x w RGB24 */
-    for (int y = 0; y < h; y++) {
+    /* Bilinear Bayer demosaic + 90 deg CW rotation -> crop_h x crop_w RGB24 */
+    for (int cy = 0; cy < crop_h; cy++) {
+        int y = off_y + cy;
         int ym = y ? y - 1 : 1;
         int yp = (y < h - 1) ? y + 1 : h - 2;
         const uint16_t *rm = bayer + (size_t)ym * w;
         const uint16_t *rc = bayer + (size_t)y * w;
         const uint16_t *rp = bayer + (size_t)yp * w;
-        int dx = h - 1 - y;
+        int dx = crop_h - 1 - cy;
 
-        for (int x = 0; x < w; x++) {
+        for (int cx = 0; cx < crop_w; cx++) {
+            int x = off_x + cx;
             int xm = x ? x - 1 : 1;
             int xp = (x < w - 1) ? x + 1 : w - 2;
             int c = rc[x];
@@ -260,7 +282,7 @@ static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
 
             int r, g, b;
             isp_pixel(r_raw, g_raw, b_raw, rg_fp, bg_fp, lut, &r, &g, &b);
-            size_t o = ((size_t)x * h + dx) * 3;
+            size_t o = ((size_t)cx * crop_h + dx) * 3;
             rgb[o] = (uint8_t)r;
             rgb[o + 1] = (uint8_t)g;
             rgb[o + 2] = (uint8_t)b;
@@ -269,12 +291,12 @@ static void save_fullres_snap(const uint8_t *hw_buf, int is_grbg,
 
     FILE *sf = fopen("/run/vegas-cam-snap.size", "w");
     if (sf) {
-        fprintf(sf, "%d %d\n", h, w);
+        fprintf(sf, "%d %d\n", crop_h, crop_w);
         fclose(sf);
     }
     FILE *fp = fopen("/run/vegas-cam-snap.rgb.tmp", "wb");
     if (fp) {
-        size_t total = (size_t)w * h * 3;
+        size_t total = (size_t)crop_w * crop_h * 3;
         if (fwrite(rgb, 1, total, fp) == total) {
             fclose(fp);
             rename("/run/vegas-cam-snap.rgb.tmp", "/run/vegas-cam-snap.rgb");
@@ -379,9 +401,17 @@ int main(int argc, char **argv) {
         int rg_fp = (int)(r_gain * 256.0f + 0.5f);
         int bg_fp = (int)(b_gain * 256.0f + 0.5f);
 
-        /* 2x2 Bayer quad -> 1 pixel (scaled to 1632x1224 -> rotated 90 deg CW 1224x1632) */
+        float zoom = read_zoom();
+        int crop_w = ((int)(g_src_w / zoom)) & ~1;
+        int crop_h = ((int)(g_src_h / zoom)) & ~1;
+        if (crop_w < 256) crop_w = 256;
+        if (crop_h < 256) crop_h = 256;
+        int off_x = ((g_src_w - crop_w) >> 1) & ~1;
+        int off_y = ((g_src_h - crop_h) >> 1) & ~1;
+
+        /* 2x2 Bayer quad -> 1 pixel (cropped by zoom, scaled to 1632x1224 -> rotated 90 deg CW 1224x1632) */
         for (int oy = 0; oy < SAMPLE_H; oy++) {
-            int sy = ((oy * (g_src_h >> 1)) / SAMPLE_H) << 1;
+            int sy = off_y + (((oy * (crop_h >> 1)) / SAMPLE_H) << 1);
             const uint8_t *src0 = buf + (size_t)sy * g_src_stride;
             memcpy(row0_buf, src0, g_src_stride);
             memcpy(row1_buf, src0 + g_src_stride, g_src_stride);
@@ -391,8 +421,8 @@ int main(int argc, char **argv) {
             int in_center_y = (oy >= SAMPLE_H / 4 && oy < (SAMPLE_H * 3) / 4);
 
             for (int ox = 0; ox < SAMPLE_W; ox += 2) {
-                int sx0 = ((ox * (g_src_w >> 1)) / SAMPLE_W) << 1;
-                int sx1 = (((ox + 1) * (g_src_w >> 1)) / SAMPLE_W) << 1;
+                int sx0 = off_x + (((ox * (crop_w >> 1)) / SAMPLE_W) << 1);
+                int sx1 = off_x + ((((ox + 1) * (crop_w >> 1)) / SAMPLE_W) << 1);
                 int sx_arr[2] = { sx0, sx1 };
                 for (int q = 0; q < 2; q++) {
                     int sx = sx_arr[q];
@@ -512,7 +542,7 @@ int main(int argc, char **argv) {
 
         if (snap_req) {
             snap_req = 0;
-            save_fullres_snap(buf, is_grbg, rg_fp, bg_fp, lut);
+            save_fullres_snap(buf, is_grbg, rg_fp, bg_fp, lut, zoom);
         }
 
         if (write(vfd, yuv, OUT_SIZE) < 0 && errno != EAGAIN) {
