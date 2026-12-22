@@ -84,7 +84,7 @@ On Dec 21, the phone rebooted during low-clock HDOS with audio off, with the log
 
 ---
 
-## 2026-12-22 — Stage-2 Display Power-Off & Dynamic Camera Power Domains (`#124`)
+## 2026-12-22 — Stage-2 Display Power-Off & Dynamic Camera Power Domains (`#125`)
 
 ### Changes Implemented
 1. **Dynamic `cam_main` / `cam_suba` and `disp` / `mm_infra` power domains (`mt6835-pm-domains.h`, `clk-mt6835-mmsys.c`, `mt6835.dtsi`, `mt6835-motorola-vegas.dts`)**:
@@ -98,10 +98,10 @@ On Dec 21, the phone rebooted during low-clock HDOS with audio off, with the log
 3. **Zero-flash touch firmware re-upload (`focaltech_ft8725.c`)**:
    - Caches the 61,748-byte firmware in `devm_kmemdup()` at first load and schedules `fw_work` 150 ms after resume so touch re-initializes cleanly after bias/reset power-cycling.
 
-### Verification Receipts (`#124`)
+### Verification Receipts (`#125`)
 - **Power domains (`pm_genpd_summary` & `idle_states`)**:
-  - `cam_main`, `cam_suba`, `cam_subb` are `off-0` at idle.
-  - `disp/idle_states`: `Usage=4`, `Rejected=0`; `mm_infra/idle_states`: `Usage=4`, `Rejected=0` (1 initial 5s cycle + 3×10s cycles).
+  - `cam_main`, `cam_suba`, `cam_subb`: `off-0` at idle.
+  - `disp/idle_states`: `Usage=3`, `Rejected=0`; `mm_infra/idle_states`: `Usage=3`, `Rejected=0` (3×10s `s2idle` cycles).
 - **3× `s2idle` (`vegas-sleeptest-619 10 3`)**:
   - Cycles 1, 2, 3: all `rc=0`, `slept_for=11s`, `success=1 fail=0`, `display reset ok, try 1 off=0 on=0`, `root fs ok: yes`.
   - `dmesg`: `focaltech-ft8725 spi1.0: FT8725 ready (boot=8725 chip=8701 fw=0x24 len=61748)` on every resume; **0** `flip_done`, `vblank`, `aw99703`, `panfrost`, or `afe` errors.
