@@ -30,3 +30,10 @@ Module.symvers
 mcupm-re/fw.bin
 mcupm-re/fw.elf
 audio/aw88395_acf.bin
+
+# Vendor firmware and disassemblies
+fw.bin
+fw.elf
+fw.dis
+*.acf
+aw88395_acf.bin
