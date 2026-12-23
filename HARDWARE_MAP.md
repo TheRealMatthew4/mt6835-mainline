@@ -1,6 +1,6 @@
-# MT6835 + Motorola Moto G Power 2026 (`vegas` / `XT2617V`) Mainline Linux Exploration
+# MT6835 + Motorola Moto G Power 2026 (`vegas` / `XT2617V`) Mainline Linux Hardware Map
 
-All data below was extracted **100% offline** from the stock partition backups (`vendor_boot_a.img` and `dtbo_a.img`) — **zero changes made to any phone**.
+> **Note:** The original table below was captured offline on 2026-12-09 before mainline bring-up began, and has been updated to reflect live `6.19.0-dirty #138` status. See [README.md](README.md) and [HANDOFF.md](HANDOFF.md) for full details and receipts.
 
 ## Extracted Stock Files
 - Base DTB (`183,466` bytes, `6,264` lines): `$HOME/mt6835-mainline/extracted/base_00_id0x0.dtb.dts`
@@ -33,15 +33,17 @@ All data below was extracted **100% offline** from the stock partition backups (
 | **microSD** | `mt6835-mmc` (`mmc1`) | `0x11240000` | ✅ Upstream `mtk-sd` (needs clocks/pinctrl) |
 | **I2C (12 buses)** | `mediatek,mt6983-i2c` | `0x11ed0000`..`0x11281000` | ✅ Upstream `i2c-mt65xx` |
 | **SPI** | `mediatek,mt6983-spi` | `0x11010000`.. | ✅ Upstream `spi-mt65xx` |
-| **GPU** | ARM Mali-G57 MC2 (`Valhall JM`) | `0x13000000` | ⚠️ Upstream `panfrost` (needs clocks + power domain + regulator) |
-| **Display (Day 1)** | `simple-framebuffer` from `lk` | Read live `/proc/iomem` | ✅ Works without DRM driver! |
-| **Clocks** | `topckgen`, `apmixedsys`, `infracfg_ao`, `pericfg_ao` | `0x10000000`, `0x1000c000`, `0x10001000`, `0x11036000` | ❌ Needs new `clk-mt6835` driver |
-| **Pinctrl / GPIO** | `mt6835-pinctrl` (193 pins, 9 IO banks) | `0x10005000` + 8× `iocfg_*` | ❌ Needs new `pinctrl-mt6835` driver |
-| **PMIC (SPMI)** | `MT6377` (`@4`), `MT6319` (`@3`), `MT6685` (`@9`) | `spmi@1c804000` | ❌ Needs `mt6835-spmi` + `mt6377` MFD/regulator support |
-| **Touchscreen** | Novatek `NVT-ts-spi` / Ilitek `tchip,ilitek` | SPI | ⚠️ Needs SPI + pinctrl + panel/touch driver |
-| **Display (Full DRM)** | `dispsys_config`, `disp_ovl0`, `disp_rdma0`, `dsi0` | `0x14000000`..`0x14017000` | ❌ Needs `mt6835` support in `mediatek-drm` + panel driver |
-| **Audio / Chargers / Haptics** | Dual `AW883xx` (`0x34`,`0x35`), `SC89890H` (`0x6a`), `CPS4038` (`0x38`), `AW99703`/`KTD3136` (`0x36`), `Awinic` haptic (`0x5a`) | I2C | ⚠️ Mix of partial upstream & out-of-tree drivers |
-| **Wi-Fi / BT / Modem** | MediaTek Connsys / `md1img` | Internal SoC | ❌ No mainline driver |
+| **Touchscreen** | FocalTech `FT8725` (`spi1.0`) | SPI | ✅ Working (`focaltech_ft8725`, cached FW re-upload on resume) |
+| **Display (Full DRM)** | `dispsys_config`, `disp_ovl0`, `disp_rdma0`, `dsi0` | `0x14000000`..`0x14017000` | ✅ Working (`mt6835-ovl-kms` `1080×2388 @ 120 Hz`, stage-2 panel/DSI/PHY `s2idle` power-off; `DISP` genpd stays `ALWAYS_ON`) |
+| **Clocks** | `topckgen`, `apmixedsys`, `infracfg_ao`, `pericfg_ao`, `mmsys`, `camsys` | `0x10000000`, `0x1000c000`, `0x10001000`, `0x11036000` | ✅ Working (`clk-mt6835*` ported in `mt6835-linux-6.19`) |
+| **Pinctrl / GPIO** | `mt6835-pinctrl` (193 pins, 9 IO banks, 4-bank EINT) | `0x10005000` + 8× `iocfg_*` | ✅ Working (`pinctrl-mt6835` in `mt6835-linux-6.19`) |
+| **PMIC (SPMI)** | `MT6377` (`@4`) | `spmi@1c804000` | ✅ Working (48 regulators, RTC, keys, `mt6377-battery` + `mtk-spmi-pmic-adc`) |
+| **GPU** | ARM Mali-G57 MC2 (`Valhall JM`) | `0x13000000` | ✅ Working (`panfrost` + two-supply DVFS) |
+| **Audio / Amp / Backlight** | MT8192 AFE + `MT6377` codec + dual `AW88395` (`0x34`,`0x35`) + `AW88166` + `AW99703` (`0x36`) | I2S3 / SPMI / I2C | ✅ Working (`card 0: vegas`, speakers + earpiece + dual mics; `aw99703-bl` backlight) |
+| **Cameras (3 sensors)** | `OV50D` (12.6 MP), `OV08D` (8 MP), `S5KKDS` (8 MP) | I2C / SENINF / CAMSV2 | ⚠️ Working with caveats (`disp_iommu` + `mtk-smi` + `camera-port/` userspace ISP + `hyp-mmu` SMC sync) |
+| **IMU / Auto-Rotate** | ST `LSM6DSO` (`spi2` `imu@0`) | `11012000.spi` | ✅ Working (`st_lsm6dsx_spi` IIO + `sensors/auto-rotate/`) |
+| **Wi-Fi / BT** | MediaTek Connsys (`gen4m` + `wmt` + `vegas_btstp`) | Internal SoC | ✅ Working (`mt6835-wifi-port`: `wlan0` + native BlueZ) |
+| **Modem / GPS / NFC** | `CCCI` (`md1img`), GPS, `nxp-nci_i2c` | Internal SoC / I2C | ⚠️ Modem CCCI loads (`md1:2`, standalone unproven); NFC loads (unproven); GPS unproven |
 
 ## Progress Update
 1. **Compiled & validated DTB (zero `dtc` warnings):** `$HOME/mt6835-mainline/build/mt6835-motorola-vegas.dtb` (`11 KB`, fixed `clk13m` on `systimer@1c011000` and `t-phy@11e40000` `ranges`).

@@ -1,6 +1,15 @@
 # MT6835 (vegas) Mainline 6.19 Handoff
 
-See [camera-port/HANDOFF.md](camera-port/HANDOFF.md) for the camera bring-up and IOMMU history.
+See [README.md](README.md) for the full project overview and [camera-port/HANDOFF.md](camera-port/HANDOFF.md) for the camera bring-up and IOMMU history.
+
+## Current Status Snapshot (Verified on `6.19.0-dirty #138`)
+
+- **Working**: SoC core (`6× A55 + 2× A76`, clocks, pinctrl + 4-bank EINT, SPMI + MT6377 PMIC, LVTS thermal, `cpufreq-hw`, microSD `mmc1`, USB-C gadget `mtu3`, off-mode charging `/sys/kernel/vegas_bootmode`), Display/Touch/Backlight (`1080×2388 @ 120 Hz` `mt6835-ovl-kms`, `focaltech_ft8725`, `aw99703-bl`), GPU (`panfrost` Mali-G57 MC2 with two-supply DVFS), Wi-Fi (`wlan_drv_gen4m_6835` + `vegas-wmtd`), Bluetooth (`vegas_btstp` native BlueZ), Audio (`card 0: vegas`, MT8192 AFE + MT6377 codec + dual `aw88395` speakers + `aw88166` earpiece + dual mics), Battery/Gauge (`mt6377-battery` + `mtk-spmi-pmic-adc` + `bq25890`), and Accelerometer/Gyro + Auto-rotation (`st_lsm6dsx_spi` on `&spi2` `st,lsm6dso` + `sensors/auto-rotate/`).
+- **Working with caveats**:
+  - **Cameras (`camera-port/`)**: All 3 sensors (`OV50D` 12.6 MP main, `OV08D` 8 MP wide, `S5KKDS` 8 MP front) capture via Linux `disp_iommu` + `mtk-smi` + `vegas-seninf` + `vegas-cam-stream` userspace ISP + `hyp-mmu` SMC `0xbb00ffa7` sync.
+  - **Suspend (`s2idle`)**: 3×10 s cycles verified on `#138` with physical screen resume, panel/bias/MIPI_TX0/DSI0/OVL/DSC power-off, `cam_main`/`cam_suba`/`cam_subb` `off-0`, GPU `suspended`, audio & touch clean; `DISP`/`MM_INFRA` genpds remain `MTK_SCPD_ALWAYS_ON`.
+  - **Cellular/Modem (`modem-port/`)**: Out-of-tree CCCI modules load on 6.19 and boot `md1` to stage 2 (`/sys/kernel/ccci/boot = md1:2`, `ccmni0..20` present via `vegas-modem-start619`), but `vegas-cell.service` is inactive by default and standalone voice/data without Android blobs is unproven.
+- **Unproven / Not yet**: `DISP`/`MM_INFRA` genpd power-off with live OVL DMA, unplugged overnight battery drain (`vegas-battest`), NFC end-to-end (`nxp-nci_i2c` loads), GPS, hardware video decode (`vcodec`), USB-C PD 30 W (`AW35615`), wired headphones (`accdet`), and internal UFS (`ufshci`, intentionally disabled).
 
 ---
 

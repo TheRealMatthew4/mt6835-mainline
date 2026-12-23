@@ -1,5 +1,7 @@
 # MT6835 / Motorola Moto G Power 2026 (`vegas` / `XT2617V`) — Mainline Linux v6.19 Overnight Port Status
 
+> **Historical Note (2026-12-10):** This file is the initial pre-first-boot offline build log. For current verified `6.19.0-dirty #138` hardware status (Wi-Fi, Bluetooth, GPU, Display, Audio, Camera, Battery, Auto-rotation, `s2idle`), see [README.md](README.md) and [HANDOFF.md](HANDOFF.md).
+
 - **Target kernel:** Mainline Linux `v6.19` (`05f7e89ab9731565d8a62e3b5d1ec206485eeb0b`)
 - **Workspace:** `$HOME/mt6835-mainline/`
 - **Execution mode:** 100% OFFLINE (zero phone connections, zero flashing, zero changes outside `$HOME/mt6835-mainline/`)
