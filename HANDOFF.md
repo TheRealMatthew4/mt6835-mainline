@@ -110,4 +110,35 @@ On Dec 21, the phone rebooted during low-clock HDOS with audio off, with the log
   - Battery with USB connected: `capacity=100`, `status=Full`, `current_now=-1800` µA, `voltage_now=4322000` µV (`vegas-battest` timed out at 15s; unplugged overnight drain not yet measured).
   - Note: `vegas-cam-ctl shot 0 /tmp/test_cam0_124.jpg` exited without creating `/tmp/test_cam0_124.jpg`; `cam_main`/`cam_suba` remained `off-0`.
 
+---
+
+## 2026-12-22 — Stage-2 Display Panel/DSI/PHY Power-Off & Physical Screen Resume Verification (`#138`)
+
+### Root Causes Fixed in `mt6835-ovl-kms.c` (`d98db0a67`)
+1. **`RG_DSI_PLL_EN` bit & MIPI_TX0 PLL power-up ordering**:
+   - `RG_DSI_PLL_EN` was `BIT(0)` (`RG_DSI_PLL_SDM_PCW_CHG`) instead of `BIT(4)`, and `mt6835_mipitx_prepare()` previously restored `MIPITX_PLL_CON1` before bandgap (`MIPITX_LANE_CON 0x3FFF0180 -> 0x3FFF0080`) and `MIPITX_PLL_PWR` (`SDM_PWR_ON=1 -> SDM_ISO_EN=0`), preventing a clean `0 -> 1` PLL enable edge.
+2. **DSI0 LP command mode & ULPS/BTA**:
+   - Added `DSI_CMDQ_SIZE_SEL (BIT(15))`, `DSI_BYPASS_SHADOW (BIT(1))`, `mt6835_dsi_exit_ulps()` (clearing `MIPITX` `SW_CTL_EN` and toggling `DSI_SLEEPOUT_START`), and `DSI_RACK (0x084)` polling until `DSI_INT_BUSY` clears after BTA `0x0a` readback.
+   - Sent all 16 exact FT8725 init commands (`0x29` generic long write for multi-byte vendor commands) and verified `pwr=0x1e009c21` (`0x9c` = Booster ON + Sleep OUT + Normal + Display ON) via BTA on every resume.
+3. **Zero-valued register restore**:
+   - `mt6835_snapshot_blocks()` / `mt6835_restore_block()` now preserve zero-valued registers whose hardware reset defaults are non-zero (e.g. `OVL1_2L` `0x210`/`0x214`).
+
+### Remaining Blocker: `DISP` Power-Domain Off (`#133`–`#137` Bisect)
+- `MT6835_POWER_DOMAIN_DISP` and `MT6835_POWER_DOMAIN_MM_INFRA` currently remain `MTK_SCPD_ALWAYS_ON` in `mt6835-pm-domains.h`.
+- **Bisect proof**:
+  - With `DISP` + `MM_INFRA` always-on (`#135`, `#138`), full panel/bias/MIPI_TX0/DSI0/OVL/DSC/clock power-off and re-init across `s2idle` resumes the **physical screen crisply** (verified via USB webcam `/dev/video0`).
+  - When `MT6835_POWER_DOMAIN_DISP` powers off (`#133`, `#136`, `#137`, even with `MM_INFRA` always-on and all 18 display blocks' non-zero and zero-valued registers restored), `OVL1_2L` BGCLR=RED still scans out to the panel, `disp_iommu` reports 0 faults, and `pwr=0x1e009c21`, **but** `OVL1_2L` L0 DMA produces black/zero pixels — indicating an EL3/secure-world LARB/DEVAPC state lost on `DISP` power-off until full `mtk-smi`/`mtk-iommu`/ATF LARB restore is wired.
+
+### Verification Receipts (`#138`, `6.19.0-dirty`)
+- **3× `s2idle` (`vegas-sleeptest-619 10 3`)**:
+  - All 3 cycles resumed with `stage2 resume: sleepout=1 dcs_ok=16/16 pwr=0x1e009c21` and `focaltech-ft8725 spi1.0: FT8725 ready (boot=8725 chip=8701 fw=0x24 len=61748)`.
+  - **0** `flip_done` or `vblank` timeouts.
+- **Physical screen (USB webcam `/dev/video0`, `screen_138_3cycles.jpg`)**:
+  - Crisp live lock screen (`8:45`, wallpaper, unlock text) visible on the physical panel after all 3 cycles (`aw99703-bl` `actual_brightness=1400`, `grim /tmp/way_138.png` = `669K`).
+- **Power domains (`pm_genpd_summary`)**:
+  - `cam_main`, `cam_suba`, `cam_subb`: `off-0`; `13000000.gpu` genpd: `suspended`; `disp`/`mm_infra`: `on` (`MTK_SCPD_ALWAYS_ON`).
+- **Audio**: `card 0: vegas [vegas], device 0: Playback_1 (*) []` present, 0 AFE errors.
+- **Unproven**: Unplugged idle battery drain (`vegas-battest` requires unplugging USB) and `DISP`/`MM_INFRA` power-off with live OVL DMA.
+
+
 
