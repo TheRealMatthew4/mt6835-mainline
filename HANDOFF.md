@@ -13,6 +13,34 @@ See [README.md](README.md) for the full project overview and [camera-port/HANDOF
 
 ---
 
+## 2026-12-22 — DISP / MM_INFRA power-off: BLOCKED on display IOMMU (`#149`)
+
+**Status: not working. `#140` is the known-good fallback; `#149` is NOT safe to run.**
+Commit on `vegas-6.19` in `mt6835-linux-6.19`: `mt6835: route display through disp_iommu/mtk-smi, DISP/MM_INFRA power-off attempt (BLOCKED, build #149)` (ideas credited to Haipeng Lin / jimmielin, xt2575-mainline 0194/0195/0197/0211/0220/0221). Deep sleep on 6.19 is intentionally parked here; work moves to a Haipeng Lin 7.4-rc1 base.
+Fallback images: `build/boot-mainline-v6.19-build140-known-good.img`, `build/boot-mainline-v6.19-build138-known-good.img`. `#149` image kept as `build/boot-mainline-v6.19-build149.img`.
+
+### What `#149` did (and verified on hardware)
+- `mt6835_data_mm`: `HYPMMU_EN`, no `HAS_BCLK`/`WR_THROT_EN`/`PGTABLE_PA_35_EN`; `vegas,mt6835-ovl-kms` gets its own iommu group (`camera-power` stays on group 1, untouched) and an **identity** default domain with `larb1` MMU_EN=1.
+- `mt6835-ovl-kms`: DISP genpd power-cycled from `init_work` after `probe()` returns (this works: `init_work: DISP hardware power-cycled`), LK's `OVL0` L1 layer disabled (this removed all `larb=0` faults), each scanout buffer mapped via SMC `0xbb00ffa4` / `0xbb00ffa5(start>>12,end>>12)` / `0xbb00ffa7(start,end)` before `OVL1_2L` scans it out.
+- Boot receipts (`6.19.0-dirty #149`): DMA address == physical (`hyp-mmu mapped 1:1 0xf3300000..0xf3cd7000`, `OVL1_2L 0xf40 = 0xf3300000`), `SMI_COM 0x100=0xb 0x220=0x5044`, `IOMMU 0x000=0x7ed00000 0x120=0x6f`, `LARB1 0x380..0x388 = 1`.
+
+### Exact blocker
+`1e802000.iommu` still translation-faults on every `OVL1_2L` fetch, even though the buffer was "mapped 1:1":
+```
+mtk-iommu 1e802000.iommu: fault type=0x280 iova=0xf3300000 pa=0x0 master=0x5850404(larb=1 port=1) layer=0 read
+```
+988,730 IRQs on `1e802000.iommu` by ~90 s uptime; the phone becomes unresponsive over SSH under the fault storm (needed a forced fastboot to recover). `disp` and `mm_infra` genpd `idle_states` stay `Usage 0` (they never power off at runtime, so the s2idle part of the goal was never reached; a physical power-button wake test was therefore not run).
+
+Calling `0xbb00ffa5`/`0xbb00ffa7` alone does not populate the hypervisor-owned table (`PT_BASE = 0x7ed00000`, write-locked). `camera-port/HANDOFF.md` (lines 38-46) shows why: the working camera path builds the translation with a **Linux-side `iommu_map(dom, 0xc8000000, 0xc8000000, size)` on a DMA/unmanaged domain, and only then** calls `0xbb00ffa7` to *sync* that Linux page table into the hypervisor's. An identity domain has no Linux page table, so there is nothing to sync. (The SMC return values were not logged in `#149`, so "ffa5/ffa7 returned an error" is not ruled out either.)
+
+### Next step (not done; needs a design change from the identity-domain plan)
+Give `14004000.display` an unmanaged/DMA IOMMU domain, `iommu_map(iova == phys)` each scanout buffer into it (like `camera-port/mod/vegas-cam-power.c`), then `0xbb00ffa7(start,end)`; log the SMC return values (`res.a0..a2`) to confirm. `MM_INFRA` resume must re-sync (TF-A restores PT_BASE via `0xc2000514,0x403`; the hyp table contents after an MM_INFRA cycle are unverified). Never read RAM at `0x7ed00000` (hangs the phone).
+
+### Not verified in `#149`
+Physical screen state (not inspected; IOMMU faults make a correct picture unlikely), `s2idle` with DISP/MM_INFRA off, power-button wake to lock screen.
+
+---
+
 ## 2026-12-22 — Mainline 6.19 Audio Path Audit & Fixes
 
 ### Background
