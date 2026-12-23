@@ -8,7 +8,8 @@ This repository mixes original scripts and documents with kernel-derived code.
 - **GPL-2.0** ([`COPYING`](COPYING)) for kernel code and anything derived from it: `dts/`, `patches/`, the kernel modules in `camera-port/`, `modem-port/`, `display-port/`, and `mcupm-re/` code. Files carry `SPDX-License-Identifier` headers; a header always wins over this summary.
 - **BSD-3-Clause** ([`LICENSES/BSD-3-Clause.txt`](LICENSES/BSD-3-Clause.txt)) for `audio/ucm2/`, adapted from Haipeng Lin's ucm2 files, which follow alsa-ucm-conf.
 - Vendor-derived files keep the licence in their own headers.
-- **Not covered by any licence here:** `mcupm-re/fw.bin`, `fw.elf`, `fw.dis` (a dump and disassembly of MediaTek MCUPM firmware) and `audio/aw88395_acf.bin` (Awinic speaker tuning data) belong to their vendors. They were committed for reverse-engineering reference only; no licence is granted for them and they should not be redistributed.
+- **Not included:** the MediaTek MCUPM firmware and Awinic's `aw88395_acf.bin` belong to their vendors and are not distributed in this repository or its history. See [`mcupm-re/FIRMWARE.md`](mcupm-re/FIRMWARE.md) and [`audio/AW88395_ACF.md`](audio/AW88395_ACF.md) for how to extract them from your own device. `mcupm-re/fw.dis` is the disassembly of that firmware, kept as analysis material; no licence is granted for it.
+- **BusyBox** (`initramfs/rootfs/bin/busybox`) is GPL-2.0, unmodified Alpine build; source and build instructions are in [`initramfs/BUSYBOX.md`](initramfs/BUSYBOX.md).
 
 ## Credits
 

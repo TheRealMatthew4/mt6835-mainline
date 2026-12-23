@@ -27,3 +27,6 @@ ref-audio/
 modules.order
 Module.symvers
 .*.cmd
+mcupm-re/fw.bin
+mcupm-re/fw.elf
+audio/aw88395_acf.bin
