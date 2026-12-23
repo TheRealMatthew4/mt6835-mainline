@@ -19,6 +19,7 @@ Mainline Linux `v6.19` bring-up workspace, out-of-tree hardware ports, helper sc
 | Subsystem | Status | Notes |
 |---|---|---|
 | **SoC Core, Clocks, Pinctrl, EINT** | Working | 6× Cortex-A55 + 2× Cortex-A76, `clk-mt6835`, `pinctrl-mt6835` + 4-bank EINT, `cpufreq-hw`, LVTS thermal |
+| **CPU Overclocking** | Working | Quick Settings **Turbo** (`2900 MHz`, `+12` steps) and **Ultra** (`2950 MHz`, `+16` steps) via MCUPM EEMSN IPI cmd 11 ([`mcupm-re/NOTES.md`](mcupm-re/NOTES.md), 10-min all-core stress tested); optional in-kernel `schedutil` boost above LUT still open for later |
 | **PMIC (`MT6377` over SPMI)** | Working | 48 regulators, RTC, power/volume keys, off-mode charging bootmode (`/sys/kernel/vegas_bootmode`) |
 | **Display, Touch & Backlight** | Working | `1080×2388 @ 120 Hz` `mt6835-ovl-kms` (`DSI-1`), `focaltech_ft8725` touch (cached FW re-upload), `aw99703-bl` |
 | **GPU (`Mali-G57 MC2`)** | Working | Upstream `panfrost` with MT6835 two-supply DVFS (`390..1700+ MHz`) |
