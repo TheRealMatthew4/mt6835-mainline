@@ -2,6 +2,8 @@
 
 Mainline Linux `v6.19` bring-up workspace, out-of-tree hardware ports, helper scripts, and status documentation for the **Motorola Moto G Power 2026** (`vegas` / `XT2617V`, MediaTek Dimensity 6300 `MT6835`, Mali-G57 MC2 GPU, `1080×2388` 120 Hz DSI display).
 
+> **Development has moved to Linux 7.4:** [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4) has working deep sleep. Wi-Fi, Bluetooth, sound and the rest still have to be moved over; until then this 6.19 tree supports more hardware.
+
 ## Repositories
 
 | Repository | Purpose |
@@ -33,7 +35,7 @@ Mainline Linux `v6.19` bring-up workspace, out-of-tree hardware ports, helper sc
 | **Suspend (`s2idle`)** | Working with caveats | 3×10 s `s2idle` cycles verified on `#138` with physical screen resume, panel/bias/MIPI_TX0/DSI0/OVL/DSC power-off, `cam_main`/`cam_suba` `off-0`, GPU `suspended`, audio & touch clean. `DISP` and `MM_INFRA` genpds remain `MTK_SCPD_ALWAYS_ON` (powering off `DISP` breaks `OVL1_2L` L0 DMA) |
 | **Cellular / Modem** | Partial / Unproven | Out-of-tree CCCI modules ([`modem-port/`](modem-port/)) load on 6.19 and boot `md1` to stage 2 (`/sys/kernel/ccci/boot = md1:2`, `ccmni0..20` created using private copies of radio partitions), but standalone cellular voice/data without Android blobs is unproven and `vegas-cell.service` is inactive by default |
 | **NFC** | Unproven | `nxp-nci_i2c` loads (`1-0028` / `5-0028`); end-to-end tag/card operation unproven |
-| **Deep Sleep & Overnight Drain** | Open (blocked) | `DISP`/`MM_INFRA` off in `s2idle` is **not working**: the attempt (build `#149`) makes `1e802000.iommu` translation-fault on every `OVL1_2L` fetch because an identity IOMMU domain has no Linux page table for the hypervisor sync. Never reached runtime power-off, so no off-state wake test and no unplugged drain measurement exist. Blocker write-up and next step (unmanaged domain with a Linux-built 1:1 map, then the `0xbb00ffa7` hyp-mmu sync) in [`HANDOFF.md`](HANDOFF.md). Build `#140` stays the known-good fallback |
+| **Deep Sleep & Overnight Drain** | Works on 7.4, not on this 6.19 tree | Solved in [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4), which is based on Haipeng Lin's MT6835 port: `DISP`/`MM_INFRA`, 26 MHz, bus and DRAM off in `s2idle`, wake by RTC and power button with a correct picture, 18.9 mA asleep (5 minutes unplugged). That tree boots to a small test shell so far. On 6.19 the attempt (build `#149`) stayed blocked and `#140` is the known-good build; write-up in [`HANDOFF.md`](HANDOFF.md) |
 | **GPS** | Unproven | No verified mainline 6.19 GPS bring-up (`vegas-gps.service` is 5.15-only/inactive) |
 | **Hardware Video Decode (`vcodec`)** | Not yet | Not started |
 | **USB-C PD 30 W (`AW35615`)** | Not yet | Chip answers on `i2c-2 0x22`, not wired yet (5 V / ~15 W charging only) |
