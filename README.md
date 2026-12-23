@@ -54,3 +54,11 @@ See [`scripts/build-boot.sh`](scripts/build-boot.sh) for packaging `boot-mainlin
 - **Never touch** `preloader`, `lk`, `logo`, `seccfg`, `frp`, `nvram`, `nvdata`, `persist`, `proinfo`, or `md1img`.
 - Always keep verified backups of stock `boot_a.img`, `vendor_boot_a.img`, and `vbmeta_a.img` before flashing `boot_a`.
 - `vegas` bootloader `lk` does not support `fastboot boot` for 6.19 without `boot_a` flash; see [`FIRST_BOOT_RUNBOOK.md`](FIRST_BOOT_RUNBOOK.md) for recovery steps.
+
+## Credits
+
+Several pieces here are adapted from [Haipeng Lin's (jimmielin) xt2575-mainline-linux](https://github.com/jimmielin/xt2575-mainline-linux) MT6835/MT6377 bring-up for the Moto Pad 2026: the wired headset jack (`mt6377-accdet`), the MT6377 RTC alarm, `mtk-pmic-keys` wake handling, `mtu3` suspend VBUS handling, the `mfgpll` divider table, the display IOMMU/SMI work in the blocked deep-sleep attempt, and the `audio/ucm2` profile. Per-patch links are in [`NOTICE.md`](NOTICE.md).
+
+## License
+
+Mixed: MIT for original scripts and docs, GPL-2.0 for kernel code, BSD-3-Clause for the UCM profile. See [`NOTICE.md`](NOTICE.md) and [`LICENSE`](LICENSE). Some vendor firmware files in the repo are not licensed for redistribution (see the notice).
