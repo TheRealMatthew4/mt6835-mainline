@@ -2,7 +2,17 @@
 
 Mainline Linux `v6.19` bring-up workspace, out-of-tree hardware ports, helper scripts, and status documentation for the **Motorola Moto G Power 2026** (`vegas` / `XT2617V`, MediaTek Dimensity 6300 `MT6835`, Mali-G57 MC2 GPU, `1080×2388` 120 Hz DSI display).
 
-> **Development has moved to Linux 7.4:** [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4) has working deep sleep. Wi-Fi, Bluetooth, sound and the rest still have to be moved over; until then this 6.19 tree supports more hardware.
+> **Development has moved to Linux 7.4:** [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4). Most of the phone now works there, and deep sleep works, kinda.
+>
+> Still to finish or prove on 7.4: hardware video decoding, Bluetooth call audio, video recording, the headset microphone, a GPS fix outdoors, eSIM calls and data, Wi-Fi calling, emergency alerts, visual voicemail and the fingerprint reader (which comes last). The phone can also hang going to sleep with cellular on. The hardware tables below describe the older 6.19 tree unless they say 7.4.
+
+## Calls, texts and mobile data
+
+These work in both directions on Linux 7.4 with a physical SIM on Metro by T-Mobile (texts first on 2026-12-24, data and calls on 2026-12-25). It is still buggy: the modem sometimes fails to start, and making it come up reliably when it is wanted is the remaining work. Tested on one phone and one carrier. **Do not rely on it for emergency calls.**
+
+- Modem drivers and device tree: [`mt6835-linux-7.4/vegas/modem`](https://github.com/TheRealMatthew4/mt6835-linux-7.4/tree/vegas-7.4/vegas/modem)
+- Phone and Messages apps and the cellular service: [`vegas-arch-linux/src/phone`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/src/phone)
+- Setting it up with files from your own phone: [`vegas-arch-linux/modem-setup`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/modem-setup)
 
 ## Repositories
 
@@ -33,9 +43,9 @@ Mainline Linux `v6.19` bring-up workspace, out-of-tree hardware ports, helper sc
 | **USB Gadget & microSD** | Working | `mtu3` USB-C NCM/ACM gadget (`10.55.0.1`), `mmc1` microSD rootfs |
 | **Cameras (3 sensors)** | Working with caveats | `OV50D` (12.6 MP main), `OV08D` (8 MP wide), `S5KKDS` (8 MP front) via Linux `disp_iommu` + `mtk-smi` + [`camera-port/`](camera-port/) userspace ISP + `hyp-mmu` SMC `0xbb00ffa7` sync (not upstream `mtk-cam`) |
 | **Suspend (`s2idle`)** | Working with caveats | 3×10 s `s2idle` cycles verified on `#138` with physical screen resume, panel/bias/MIPI_TX0/DSI0/OVL/DSC power-off, `cam_main`/`cam_suba` `off-0`, GPU `suspended`, audio & touch clean. `DISP` and `MM_INFRA` genpds remain `MTK_SCPD_ALWAYS_ON` (powering off `DISP` breaks `OVL1_2L` L0 DMA) |
-| **Cellular / Modem** | Partial / Unproven | Out-of-tree CCCI modules ([`modem-port/`](modem-port/)) load on 6.19 and boot `md1` to stage 2 (`/sys/kernel/ccci/boot = md1:2`, `ccmni0..20` created using private copies of radio partitions), but standalone cellular voice/data without Android blobs is unproven and `vegas-cell.service` is inactive by default |
+| **Cellular / Modem** | Works on 7.4 with bugs; not on this 6.19 tree | Calls, texts and data both ways on 7.4: see [Calls, texts and mobile data](#calls-texts-and-mobile-data). The CCCI modules in [`modem-port/`](modem-port/) are the earlier 6.19 work |
 | **NFC** | Unproven | `nxp-nci_i2c` loads (`1-0028` / `5-0028`); end-to-end tag/card operation unproven |
-| **Deep Sleep & Overnight Drain** | Works on 7.4, not on this 6.19 tree | Solved in [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4), which is based on Haipeng Lin's MT6835 port: `DISP`/`MM_INFRA`, 26 MHz, bus and DRAM off in `s2idle`, wake by RTC and power button with a correct picture, 18.9 mA asleep (5 minutes unplugged). That tree boots to a small test shell so far. On 6.19 the attempt (build `#149`) stayed blocked and `#140` is the known-good build; write-up in [`HANDOFF.md`](HANDOFF.md) |
+| **Deep Sleep & Overnight Drain** | Works kinda on 7.4, not on this 6.19 tree | [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4), based on Haipeng Lin's MT6835 port: `DISP`/`MM_INFRA`, 26 MHz, bus and DRAM off in `s2idle`, wake by RTC and power button, 18.9 mA asleep (5 minutes unplugged, measured before later drivers were added). Known problems are listed there and above. On 6.19 the attempt (build `#149`) stayed blocked and `#140` is the known-good build; write-up in [`HANDOFF.md`](HANDOFF.md) |
 | **GPS** | Unproven | No verified mainline 6.19 GPS bring-up (`vegas-gps.service` is 5.15-only/inactive) |
 | **Hardware Video Decode (`vcodec`)** | Not yet | Not started |
 | **USB-C PD 30 W (`AW35615`)** | Not yet | Chip answers on `i2c-2 0x22`, not wired yet (5 V / ~15 W charging only) |

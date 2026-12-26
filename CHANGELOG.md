@@ -2,6 +2,11 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2026-12-26
+- Linux 7.4 port status: most of the phone works, and deep sleep works, kinda. What is still unfinished or unproven is listed in the README; the fingerprint reader comes last.
+- Cellular on 7.4: calls, texts and mobile data work both ways on Metro by T-Mobile (texts 2026-12-24, data and calls 2026-12-25), still buggy. Drivers are in mt6835-linux-7.4; apps, service and modem-setup in vegas-arch-linux.
+- README: status, cellular and sleep sections brought up to date.
+
 ## 2026-12-23
 - Licence files and notices; vendor firmware and its disassembly removed from the tree.
 - Headphone jack working; deep sleep on 6.19 blocked on the display.
