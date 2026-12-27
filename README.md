@@ -11,7 +11,7 @@ Mainline Linux `v6.19` bring-up workspace, out-of-tree hardware ports, helper sc
 
 ## Calls, texts and mobile data
 
-These work in both directions on Linux 7.4 with a physical SIM on Metro by T-Mobile (texts first on 2026-12-24, data and calls on 2026-12-25). It is still buggy: the modem sometimes fails to start, and making it come up reliably when it is wanted is the remaining work. Tested on one phone and one carrier. **Do not rely on it for emergency calls.**
+These work in both directions on Linux 7.4 with a physical SIM on Metro by T-Mobile (texts first on 2026-12-24, data and calls on 2026-12-25). It is still buggy. The modem has sometimes failed to start; the startup script now waits before starting it and restarts the phone once if it fails. All 52 logged starts on December 26–27, 2026 came up, but starting from fully off is untested. Tested on one phone and one carrier. **Do not rely on it for emergency calls.**
 
 - Modem drivers and device tree: [`mt6835-linux-7.4/vegas/modem`](https://github.com/TheRealMatthew4/mt6835-linux-7.4/tree/vegas-7.4/vegas/modem)
 - Phone and Messages apps and the cellular service: [`vegas-arch-linux/src/phone`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/src/phone)
