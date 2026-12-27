@@ -2,6 +2,9 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2026-12-26 (video encoding)
+- README: hardware video encoding and camera video recording now work on 7.4 (tried on one phone, recordings of a dark scene only).
+
 ## 2026-12-26
 - README: hardware video decoding and 9 V charging now work on 7.4 (tried on one phone); video encoding does not yet.
 - Linux 7.4 port status: most of the phone works, and deep sleep works, kinda. What is still unfinished or unproven is listed in the README; the fingerprint reader comes last.
