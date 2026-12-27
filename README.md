@@ -1,10 +1,13 @@
-# MT6835 / Motorola Moto G Power 2026 (`vegas` / `XT2617V`) — Mainline Linux 6.19
+# MT6835 / Motorola Moto G Power 2026 (`vegas` / `XT2617V`): project notes
+
+**Current work is on Linux 7.4: [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4).** This repository keeps the
+project status, and the workspace and notes from the older Linux 6.19 work.
 
 Mainline Linux `v6.19` bring-up workspace, out-of-tree hardware ports, helper scripts, and status documentation for the **Motorola Moto G Power 2026** (`vegas` / `XT2617V`, MediaTek Dimensity 6300 `MT6835`, Mali-G57 MC2 GPU, `1080×2388` 120 Hz DSI display).
 
 > **Development has moved to Linux 7.4:** [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4). Most of the phone now works there, and deep sleep works, kinda.
 >
-> Hardware video decoding now works for H.264 in Firefox, and the Camera app records video (both tried on one phone; recording only in a dark scene). Still to finish or prove on 7.4: Bluetooth call audio, the headset microphone, a GPS fix outdoors, eSIM calls and data, Wi-Fi calling, emergency alerts, visual voicemail and the fingerprint reader (which comes last). The phone can also hang going to sleep with cellular on. The hardware tables below describe the older 6.19 tree unless they say 7.4.
+> Hardware video decoding now works for H.264 in Firefox, and the Camera app records video (both tried on one phone; recording only in a dark scene). Still to finish or prove on 7.4: Bluetooth call audio, the headset microphone, a GPS fix outdoors, eSIM calls and data, Wi-Fi calling, emergency alerts, visual voicemail and the fingerprint reader (which comes last). With cellular on, sleep has been tested for up to 10 minutes and battery drain is not measured. The hardware tables below describe the older 6.19 tree unless they say 7.4.
 
 ## Calls, texts and mobile data
 
@@ -19,6 +22,7 @@ These work in both directions on Linux 7.4 with a physical SIM on Metro by T-Mob
 | Repository | Purpose |
 |---|---|
 | [`mt6835-mainline`](https://github.com/TheRealMatthew4/mt6835-mainline) | Mainline bring-up workspace, camera/modem/sensor ports, scripts, and status docs |
+| [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4) | **Current** Linux 7.4 kernel (`vegas-7.4` branch) |
 | [`mt6835-linux-6.19`](https://github.com/TheRealMatthew4/mt6835-linux-6.19) | Linux `v6.19` kernel fork (`vegas-6.19` branch) with MT6835 SoC + `vegas` board support |
 | [`mt6835-wifi-port`](https://github.com/TheRealMatthew4/mt6835-wifi-port) | Out-of-tree MediaTek Connsys Wi-Fi (`gen4m` + `wmt`), `vegas-wmtd`, and native BlueZ `vegas_btstp` |
 | [`mt6835-battery-port`](https://github.com/TheRealMatthew4/mt6835-battery-port) | Out-of-tree MT6377 fuel gauge (`mt6377-battery`) and SPMI PMIC AUXADC (`mtk-spmi-pmic-adc`) |
