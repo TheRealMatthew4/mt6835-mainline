@@ -2,6 +2,9 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2026-12-27 (mobile data)
+- Mobile data on 7.4: fixed page stalls and timeouts (driver change in mt6835-linux-7.4). Uploads are still slow.
+
 ## 2026-12-27
 - Sleep with cellular on, 7.4: mobile data no longer wakes the phone, and it goes back to sleep after the modem's own wakes. A text and a call each woke it. Tested in sleeps of up to 10 minutes; battery drain not measured.
 - README: says at the top that current work is on Linux 7.4.
