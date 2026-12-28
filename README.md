@@ -7,7 +7,7 @@ Mainline Linux `v6.19` bring-up workspace, out-of-tree hardware ports, helper sc
 
 > **Development has moved to Linux 7.4:** [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4). Most of the phone now works there, and deep sleep works, kinda.
 >
-> Hardware video decoding now works for H.264 in Firefox, and the Camera app records video (both tried on one phone; recording only in a dark scene). Still to finish or prove on 7.4: Bluetooth call audio, the headset microphone, a GPS fix outdoors, eSIM calls and data, Wi-Fi calling, emergency alerts, visual voicemail and the fingerprint reader (which comes last). With cellular on, sleep has been tested for up to 10 minutes and battery drain is not measured. The hardware tables below describe the older 6.19 tree unless they say 7.4.
+> Hardware video decoding now works for H.264 in Firefox, and the Camera app records video (both tried on one phone; recording only in a dark scene). Still to finish or prove on 7.4: Bluetooth call audio, the headset microphone, eSIM calls and data, Wi-Fi calling, emergency alerts, visual voicemail and the fingerprint reader (which comes last). With cellular on, sleep has been tested for up to 10 minutes and battery drain is not measured. The hardware tables below describe the older 6.19 tree unless they say 7.4.
 
 ## Calls, texts and mobile data
 
@@ -51,7 +51,8 @@ These work in both directions on Linux 7.4 with a physical SIM on Metro by T-Mob
 | **Cellular / Modem** | Works on 7.4 with bugs; not on this 6.19 tree | Calls, texts and data both ways on 7.4: see [Calls, texts and mobile data](#calls-texts-and-mobile-data). The CCCI modules in [`modem-port/`](modem-port/) are the earlier 6.19 work |
 | **NFC** | Unproven | `nxp-nci_i2c` loads (`1-0028` / `5-0028`); end-to-end tag/card operation unproven |
 | **Deep Sleep & Overnight Drain** | Works kinda on 7.4, not on this 6.19 tree | [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4), based on Haipeng Lin's MT6835 port: `DISP`/`MM_INFRA`, 26 MHz, bus and DRAM off in `s2idle`, wake by RTC and power button, 18.9 mA asleep (5 minutes unplugged, measured before later drivers were added). Known problems are listed there and above. On 6.19 the attempt (build `#149`) stayed blocked and `#140` is the known-good build; write-up in [`HANDOFF.md`](HANDOFF.md) |
-| **GPS** | Unproven | No verified mainline 6.19 GPS bring-up (`vegas-gps.service` is 5.15-only/inactive) |
+| **GPS** | Works on 7.4; not on this 6.19 tree | Found its position by a window on 2026-12-28 |
+| **FM radio** | Works on 7.4; not on this 6.19 tree | Wired headphones are the antenna; mono only. [`vegas/fm`](https://github.com/TheRealMatthew4/mt6835-linux-7.4/tree/vegas-7.4/vegas/fm) |
 | **Hardware Video Decode and Encode (`vcodec`)** | Works on 7.4; not on this 6.19 tree | H.264, HEVC and VP9 through ffmpeg, H.264 in Firefox: [`vegas/video`](https://github.com/TheRealMatthew4/mt6835-linux-7.4/tree/vegas-7.4/vegas/video). H.264 and HEVC encoding too, used for camera video recording (tried in a dark scene only) |
 | **USB-C PD (`AW35615`)** | 9 V works on 7.4; 30 W experimental | `fusb302` driver on 7.4. 30 W uses the charge pump with PPS chargers ([`src/fast-charge`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/src/fast-charge)), tried with one charger. 5 V only on 6.19 |
 | **Wired Headphones (`accdet`)** | Working | `mt6377-accdet` (ported from Haipeng Lin's xt2575-mainline); jack insert/remove fires the accdet IRQs and `SW_HEADPHONE_INSERT` toggles; tested by the owner with a real headset on `#140`. Headset buttons are not separately verified |
