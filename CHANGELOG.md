@@ -2,6 +2,10 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2026-12-28 (USB drives)
+- README: added USB drives, which work on 7.4. The fix for the crash when plugging one in is in mt6835-linux-7.4.
+- The 7.4 kernel now includes FUSE, which Flatpak apps use to open files you pick.
+
 ## 2026-12-27 (modem starting)
 - README: the note that the modem sometimes fails to start now says what protects against it, that all 52 logged starts on December 26–27 came up, and that starting from fully off is untested.
 
