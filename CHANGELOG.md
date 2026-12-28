@@ -4,6 +4,7 @@ Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-li
 
 ## 2026-12-28 (FM radio, GPS)
 - README: FM radio works on 7.4, and GPS found its position there.
+- README: FM radio plays in stereo on 7.4.
 
 ## 2026-12-28 (charging)
 - README: 30 W fast charging works on 7.4 as an experiment. The 7.4 kernel now charges the battery to its full 4.5 V.
