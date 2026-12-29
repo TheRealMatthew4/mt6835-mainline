@@ -2,6 +2,9 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2026-12-29 (USB)
+- README: on 7.4 a USB drive survives sleep, and a USB keyboard works.
+
 ## 2026-12-28 (FM radio, GPS)
 - README: FM radio works on 7.4, and GPS found its position there.
 - README: FM radio plays in stereo on 7.4.
