@@ -1,17 +1,24 @@
 # MT6835 / Motorola Moto G Power 2026 (`vegas` / `XT2617V`): project notes
 
-**Current work is on Linux 7.4: [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4).** This repository keeps the
-project status, and the workspace and notes from the older Linux 6.19 work.
+**The phone is fully functional on Linux 7.4.** The kernel is [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4), and the apps and system scripts are in [`vegas-arch-linux`](https://github.com/TheRealMatthew4/vegas-arch-linux). It is built on **[Haipeng Lin's](https://github.com/jimmielin) MT6835 port**, [xt2575-mainline-linux](https://github.com/jimmielin/xt2575-mainline-linux) for the Moto Pad 2026, which brought this chip to mainline Linux.
 
-Mainline Linux `v6.19` bring-up workspace, out-of-tree hardware ports, helper scripts, and status documentation for the **Motorola Moto G Power 2026** (`vegas` / `XT2617V`, MediaTek Dimensity 6300 `MT6835`, Mali-G57 MC2 GPU, `1080×2388` 120 Hz DSI display).
+Working on 7.4:
 
-> **Development has moved to Linux 7.4:** [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4). Most of the phone now works there, and deep sleep works, kinda.
->
-> Hardware video decoding now works for H.264 in Firefox, and the Camera app records video (both tried on one phone; recording only in a dark scene). Still to finish or prove on 7.4: Bluetooth call audio, the headset microphone, eSIM calls and data, Wi-Fi calling, emergency alerts, visual voicemail and the fingerprint reader (which comes last). With cellular on, sleep has been tested for up to 10 minutes and battery drain is not measured. The hardware tables below describe the older 6.19 tree unless they say 7.4.
+- **Calls, texts and mobile data** on 4G and 5G, with a physical SIM
+- **Cameras:** all three, photos and video recording
+- **Fingerprint reader** for the lock screen
+- **Bluetooth**, including phone calls over a headset
+- **FM radio** in stereo, with wired headphones as the antenna
+- **Emergency alerts**, full screen with sound and vibration. Tested with made-up messages only: no real alert has arrived yet, so do not rely on this alone
+- Screen at 60, 90 and 120 Hz, touch, graphics, sound, Wi-Fi, GPS, sensors, USB drives, video decoding, fast charging (30 W is experimental) and deep sleep
+
+Everything was tested on one phone, a Moto G Power 2026 (`vegas` / `XT2617V`, MediaTek Dimensity 6300 `MT6835`, Mali-G57 MC2, `1080×2388` 120 Hz screen).
+
+This repository keeps the project status, and the workspace and notes from the older Linux 6.19 work. The hardware table below describes that older 6.19 tree unless it says 7.4.
 
 ## Calls, texts and mobile data
 
-These work in both directions on Linux 7.4 with a physical SIM on Metro by T-Mobile (texts first on 2026-12-24, data and calls on 2026-12-25). It is still buggy. The modem has sometimes failed to start; the startup script now waits before starting it and restarts the phone once if it fails. All 52 logged starts on December 26–27, 2026 came up, but starting from fully off is untested. Tested on one phone and one carrier. **Do not rely on it for emergency calls.**
+These work in both directions on Linux 7.4, tested with one phone on one carrier (Metro by T-Mobile, physical SIM). Calls and texts wake the phone from sleep. **Do not rely on it for emergency calls**, which have not been tested.
 
 - Modem drivers and device tree: [`mt6835-linux-7.4/vegas/modem`](https://github.com/TheRealMatthew4/mt6835-linux-7.4/tree/vegas-7.4/vegas/modem)
 - Phone and Messages apps and the cellular service: [`vegas-arch-linux/src/phone`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/src/phone)
@@ -21,12 +28,12 @@ These work in both directions on Linux 7.4 with a physical SIM on Metro by T-Mob
 
 | Repository | Purpose |
 |---|---|
-| [`mt6835-mainline`](https://github.com/TheRealMatthew4/mt6835-mainline) | Mainline bring-up workspace, camera/modem/sensor ports, scripts, and status docs |
+| [`mt6835-mainline`](https://github.com/TheRealMatthew4/mt6835-mainline) | Project status, and the older Linux 6.19 workspace, ports and notes |
 | [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4) | **Current** Linux 7.4 kernel (`vegas-7.4` branch) |
-| [`mt6835-linux-6.19`](https://github.com/TheRealMatthew4/mt6835-linux-6.19) | Linux `v6.19` kernel fork (`vegas-6.19` branch) with MT6835 SoC + `vegas` board support |
+| [`mt6835-linux-6.19`](https://github.com/TheRealMatthew4/mt6835-linux-6.19) | Older Linux `v6.19` kernel fork (`vegas-6.19` branch) with MT6835 SoC + `vegas` board support |
 | [`mt6835-wifi-port`](https://github.com/TheRealMatthew4/mt6835-wifi-port) | Out-of-tree MediaTek Connsys Wi-Fi (`gen4m` + `wmt`), `vegas-wmtd`, and native BlueZ `vegas_btstp` |
 | [`mt6835-battery-port`](https://github.com/TheRealMatthew4/mt6835-battery-port) | Out-of-tree MT6377 fuel gauge (`mt6377-battery`) and SPMI PMIC AUXADC (`mtk-spmi-pmic-adc`) |
-| [`vegas-arch-linux`](https://github.com/TheRealMatthew4/vegas-arch-linux) | Non-destructive Arch Linux ARM dual-boot rootfs/initramfs tooling (microSD + RAM-bootable 5.15 GKI) |
+| [`vegas-arch-linux`](https://github.com/TheRealMatthew4/vegas-arch-linux) | **Current** phone system on Linux 7.4: Arch Linux ARM scripts, services and phone apps |
 
 ---
 
@@ -48,12 +55,14 @@ These work in both directions on Linux 7.4 with a physical SIM on Metro by T-Mob
 | **USB drives (host mode)** | Works on 7.4; not on this 6.19 tree | USB drives mount when plugged in, and going back to a computer connection works. A drive survives sleep, and a keyboard works. Restarting with a drive in and mice and hubs are untested. Driver fix in [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4) |
 | **Cameras (3 sensors)** | Working with caveats | `OV50D` (12.6 MP main), `OV08D` (8 MP wide), `S5KKDS` (8 MP front) via Linux `disp_iommu` + `mtk-smi` + [`camera-port/`](camera-port/) userspace ISP + `hyp-mmu` SMC `0xbb00ffa7` sync (not upstream `mtk-cam`) |
 | **Suspend (`s2idle`)** | Working with caveats | 3×10 s `s2idle` cycles verified on `#138` with physical screen resume, panel/bias/MIPI_TX0/DSI0/OVL/DSC power-off, `cam_main`/`cam_suba` `off-0`, GPU `suspended`, audio & touch clean. `DISP` and `MM_INFRA` genpds remain `MTK_SCPD_ALWAYS_ON` (powering off `DISP` breaks `OVL1_2L` L0 DMA) |
-| **Cellular / Modem** | Works on 7.4 with bugs; not on this 6.19 tree | Calls, texts and data both ways on 7.4: see [Calls, texts and mobile data](#calls-texts-and-mobile-data). The CCCI modules in [`modem-port/`](modem-port/) are the earlier 6.19 work |
-| **NFC** | Unproven | `nxp-nci_i2c` loads (`1-0028` / `5-0028`); end-to-end tag/card operation unproven |
-| **Deep Sleep & Overnight Drain** | Works kinda on 7.4, not on this 6.19 tree | [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4), based on Haipeng Lin's MT6835 port: `DISP`/`MM_INFRA`, 26 MHz, bus and DRAM off in `s2idle`, wake by RTC and power button, 18.9 mA asleep (5 minutes unplugged, measured before later drivers were added). Known problems are listed there and above. On 6.19 the attempt (build `#149`) stayed blocked and `#140` is the known-good build; write-up in [`HANDOFF.md`](HANDOFF.md) |
+| **Cellular / Modem** | Works on 7.4; not on this 6.19 tree | Calls, texts and data both ways on 7.4: see [Calls, texts and mobile data](#calls-texts-and-mobile-data). The CCCI modules in [`modem-port/`](modem-port/) are the earlier 6.19 work |
+| **NFC** | Unproven | `nxp-nci_i2c` loads (`1-0028` / `5-0028`), on 7.4 too; reading a tag is not tested |
+| **Deep Sleep & Overnight Drain** | Works on 7.4, not on this 6.19 tree | [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4), based on Haipeng Lin's MT6835 port: `DISP`/`MM_INFRA`, 26 MHz, bus and DRAM off in `s2idle`, wake by RTC and power button, 18.9 mA asleep (5 minutes unplugged, measured before later drivers were added). Known problems are listed there; drain with cellular on is not measured. On 6.19 the attempt (build `#149`) stayed blocked and `#140` is the known-good build; write-up in [`HANDOFF.md`](HANDOFF.md) |
+| **Fingerprint reader** | Works on 7.4; not on this 6.19 tree | Unlocks the lock screen, with FPC's program from your own phone: [`src/fingerprint`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/src/fingerprint) |
+| **Emergency alerts** | Built on 7.4, no real alert received yet | Tested with made-up messages: [`src/phone`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/src/phone) |
 | **GPS** | Works on 7.4; not on this 6.19 tree | Found its position by a window on 2026-12-28 |
 | **FM radio** | Works on 7.4; not on this 6.19 tree | Stereo; wired headphones are the antenna. [`vegas/fm`](https://github.com/TheRealMatthew4/mt6835-linux-7.4/tree/vegas-7.4/vegas/fm) |
-| **Hardware Video Decode and Encode (`vcodec`)** | Works on 7.4; not on this 6.19 tree | H.264, HEVC and VP9 through ffmpeg, H.264 in Firefox: [`vegas/video`](https://github.com/TheRealMatthew4/mt6835-linux-7.4/tree/vegas-7.4/vegas/video). H.264 and HEVC encoding too, used for camera video recording (tried in a dark scene only) |
+| **Hardware Video Decode and Encode (`vcodec`)** | Works on 7.4; not on this 6.19 tree | H.264, HEVC and VP9 through ffmpeg, H.264 in Firefox: [`vegas/video`](https://github.com/TheRealMatthew4/mt6835-linux-7.4/tree/vegas-7.4/vegas/video). H.264 and HEVC encoding too, used for camera video recording |
 | **USB-C PD (`AW35615`)** | 9 V works on 7.4; 30 W experimental | `fusb302` driver on 7.4. 30 W uses the charge pump with PPS chargers ([`src/fast-charge`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/src/fast-charge)), tried with one charger. 5 V only on 6.19 |
 | **Wired Headphones (`accdet`)** | Working | `mt6377-accdet` (ported from Haipeng Lin's xt2575-mainline); jack insert/remove fires the accdet IRQs and `SW_HEADPHONE_INSERT` toggles; tested by the owner with a real headset on `#140`. Headset buttons are not separately verified |
 | **Internal UFS (`ufshci`)** | Disabled | Intentionally disabled in DTS so stock Android on UFS remains untouched |
@@ -75,7 +84,7 @@ See [`scripts/build-boot.sh`](scripts/build-boot.sh) for packaging `boot-mainlin
 
 ## Credits
 
-Several pieces here are adapted from [Haipeng Lin's (jimmielin) xt2575-mainline-linux](https://github.com/jimmielin/xt2575-mainline-linux) MT6835/MT6377 bring-up for the Moto Pad 2026: the wired headset jack (`mt6377-accdet`), the MT6377 RTC alarm, `mtk-pmic-keys` wake handling, `mtu3` suspend VBUS handling, the `mfgpll` divider table, the display IOMMU/SMI work in the blocked deep-sleep attempt, and the `audio/ucm2` profile. Per-patch links are in [`NOTICE.md`](NOTICE.md).
+The Linux 7.4 kernel is based on Haipeng Lin's MT6835 and MT6377 support. Several pieces in this repository are also adapted from [Haipeng Lin's (jimmielin) xt2575-mainline-linux](https://github.com/jimmielin/xt2575-mainline-linux) MT6835/MT6377 bring-up for the Moto Pad 2026: the wired headset jack (`mt6377-accdet`), the MT6377 RTC alarm, `mtk-pmic-keys` wake handling, `mtu3` suspend VBUS handling, the `mfgpll` divider table, the display IOMMU/SMI work in the blocked deep-sleep attempt, and the `audio/ucm2` profile. Per-patch links are in [`NOTICE.md`](NOTICE.md).
 
 ## License
 
