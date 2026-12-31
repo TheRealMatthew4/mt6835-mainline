@@ -5,6 +5,7 @@ Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-li
 ## 2026-12-31 (status)
 - README: the top now lists what works on Linux 7.4 and credits Haipeng Lin's MT6835 port. A new list says what is broken, unproven or missing. For a short time today the README called the phone fully functional; that was too strong.
 - Added the fingerprint reader and emergency alerts to the table.
+- The list no longer names the crash while reading the battery: it was fixed on 2026-12-24. Added a crash during start-up, seen once.
 
 ## 2026-12-29 (USB)
 - README: on 7.4 a USB drive survives sleep, and a USB keyboard works.
