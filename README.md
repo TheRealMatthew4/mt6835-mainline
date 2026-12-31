@@ -21,7 +21,7 @@ This repository keeps the project status, and the workspace and notes from the o
 - **Uploads over mobile data are slow** where 5G or 4G is weak. Android was about as bad on the same weak 5G.
 - **4G is sometimes refused** after a restart. It happened once for about 20 minutes, cause unknown.
 - **The modem sometimes failed to start** in earlier versions. The startup script restarts the phone once if it happens. Not seen in about 60 logged starts since, but starting from fully off is untested.
-- **Two crashes with unknown cause,** each seen once: on the first wake after a start (December 23), and 2 seconds into starting up (December 24).
+- **One crash with unknown cause,** seen once: on the first wake after a start (December 23).
 - **Call sound over older Bluetooth headsets** (CVSD only) would be noise: there is no decoder yet.
 
 **Built, but not proven**
