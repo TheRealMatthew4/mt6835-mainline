@@ -21,13 +21,13 @@ This repository keeps the project status, and the workspace and notes from the o
 - **Uploads over mobile data are slow** where 5G or 4G is weak. Android was about as bad on the same weak 5G.
 - **4G is sometimes refused** after a restart. It happened once for about 20 minutes, cause unknown.
 - **The modem sometimes failed to start** in earlier versions. The startup script restarts the phone once if it happens. Not seen in about 60 logged starts since, but starting from fully off is untested.
-- **One crash with unknown cause,** seen once: on the first wake after a start (December 23).
+- **One crash with unknown cause,** seen once: on the first wake after a start (December 23), one processor core stopped answering. It did not come back in 21 restarts with two sleeps each.
 - **Call sound over older Bluetooth headsets** (CVSD only) would be noise: there is no decoder yet.
 
 **Built, but not proven**
 - **Emergency alerts:** tested with made-up messages only. No real alert has arrived yet, and one during sleep is untested. Do not rely on this.
 - **Emergency calls:** never tried. Keep another phone for them.
-- **A whole night of sleep,** and battery drain with cellular on. Measured tests lasted up to about 10 minutes.
+- **A whole night of sleep,** and battery drain with cellular on. The longest stretch so far was over 4 hours, waking briefly for the modem; its drain was not measured.
 - **Picture messages with mobile data switched off:** no real one sent yet.
 - **Call waiting, hold and merge,** voicemail notices, and one sound button for all outputs in a real call.
 - **30 W fast charging:** experimental, tried with one charger.
@@ -81,7 +81,7 @@ These work in both directions on Linux 7.4, tested with one phone on one carrier
 | **Suspend (`s2idle`)** | Working with caveats | 3×10 s `s2idle` cycles verified on `#138` with physical screen resume, panel/bias/MIPI_TX0/DSI0/OVL/DSC power-off, `cam_main`/`cam_suba` `off-0`, GPU `suspended`, audio & touch clean. `DISP` and `MM_INFRA` genpds remain `MTK_SCPD_ALWAYS_ON` (powering off `DISP` breaks `OVL1_2L` L0 DMA) |
 | **Cellular / Modem** | Works on 7.4 with known problems; not on this 6.19 tree | Calls, texts and data both ways on 7.4: see [Calls, texts and mobile data](#calls-texts-and-mobile-data). The CCCI modules in [`modem-port/`](modem-port/) are the earlier 6.19 work |
 | **NFC** | Unproven | `nxp-nci_i2c` loads (`1-0028` / `5-0028`), on 7.4 too; reading a tag is not tested |
-| **Deep Sleep & Overnight Drain** | Works on 7.4 in short tests, a whole night is unproven; not on this 6.19 tree | [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4), based on Haipeng Lin's MT6835 port: `DISP`/`MM_INFRA`, 26 MHz, bus and DRAM off in `s2idle`, wake by RTC and power button, 18.9 mA asleep (5 minutes unplugged, measured before later drivers were added). Known problems are listed there; drain with cellular on is not measured. On 6.19 the attempt (build `#149`) stayed blocked and `#140` is the known-good build; write-up in [`HANDOFF.md`](HANDOFF.md) |
+| **Deep Sleep & Overnight Drain** | Works on 7.4, longest stretch over 4 hours, a whole night is unproven; not on this 6.19 tree | [`mt6835-linux-7.4`](https://github.com/TheRealMatthew4/mt6835-linux-7.4), based on Haipeng Lin's MT6835 port: `DISP`/`MM_INFRA`, 26 MHz, bus and DRAM off in `s2idle`, wake by RTC and power button, 18.9 mA asleep (5 minutes unplugged, measured before later drivers were added). Known problems are listed there; drain with cellular on is not measured. On 6.19 the attempt (build `#149`) stayed blocked and `#140` is the known-good build; write-up in [`HANDOFF.md`](HANDOFF.md) |
 | **Fingerprint reader** | Works on 7.4; not on this 6.19 tree | Unlocks the lock screen, with FPC's program from your own phone: [`src/fingerprint`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/src/fingerprint) |
 | **Emergency alerts** | Built on 7.4, no real alert received yet | Tested with made-up messages: [`src/phone`](https://github.com/TheRealMatthew4/vegas-arch-linux/tree/main/src/phone) |
 | **GPS** | Works on 7.4; not on this 6.19 tree | Found its position by a window on 2026-12-28 |
