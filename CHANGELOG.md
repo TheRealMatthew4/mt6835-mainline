@@ -2,6 +2,9 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2026-12-31 (low battery)
+- README: starting from fully off worked once; the low battery shutdown is on the list until a real run down.
+
 ## 2026-12-31 (eSIM and camera)
 - README: the open list now says what works with eSIMs, and that the camera has no autofocus on 7.4.
 

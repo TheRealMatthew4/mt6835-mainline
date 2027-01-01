@@ -20,7 +20,7 @@ This repository keeps the project status, and the workspace and notes from the o
 **Known problems**
 - **Uploads over mobile data are slow** where 5G or 4G is weak. Android was about as bad on the same weak 5G.
 - **4G is sometimes refused** after a restart. It happened once for about 20 minutes, cause unknown.
-- **The modem sometimes failed to start** in earlier versions. The startup script restarts the phone once if it happens. Not seen in about 60 logged starts since, but starting from fully off is untested.
+- **The modem sometimes failed to start** in earlier versions. The startup script restarts the phone once if it happens. Not seen in about 60 logged starts since, and starting from fully off worked the one time it was tried.
 - **One crash with unknown cause,** seen once: on the first wake after a start (December 23), one processor core stopped answering. It did not come back in 21 restarts with two sleeps each.
 - **Call sound over older Bluetooth headsets** (CVSD only) would be noise: there is no decoder yet.
 
@@ -30,6 +30,7 @@ This repository keeps the project status, and the workspace and notes from the o
 - **A whole night of sleep,** and battery drain with cellular on. The longest stretch so far was over 4 hours, waking briefly for the modem; its drain was not measured.
 - **Picture messages with mobile data switched off:** no real one sent yet.
 - **Call waiting, hold and merge,** voicemail notices, and one sound button for all outputs in a real call.
+- **Low battery:** the clean power off at 3 % was tested with pretend readings only. No real run down to empty, and no charging from empty, yet.
 - **30 W fast charging:** experimental, tried with one charger.
 - **The fingerprint button** on the PIN pad for `sudo` and installing software.
 - **Headset microphone and headset buttons,** USB mice, and reading NFC tags.
