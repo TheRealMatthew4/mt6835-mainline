@@ -2,6 +2,9 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2026-12-31 (CPU overclocking)
+- Corrected the speeds: Turbo is 2.7 GHz and Ultra 2.9 GHz. The README still named 2.9 and 2.95 GHz, and 2.95 GHz was unstable. Not stress tested on 7.4 yet.
+
 ## 2026-12-31 (low battery)
 - README: starting from fully off worked once; the low battery shutdown is on the list until a real run down.
 

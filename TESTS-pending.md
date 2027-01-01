@@ -48,7 +48,7 @@
     either. Remaining routes: reverse-engineer the MCUPM IPI protocol (closed), or
     touch the PMIC's DVS control (risky). Parked.
     SOLVED 2026-12-18: MCUPM EEMSN IPI cmd 11 (per-cluster offset, mcupm-re/NOTES.md).
-    Turbo = big 2900 MHz +12 steps, Ultra = 2950 MHz +16; 10-min all-core stress 0 errors
+    Turbo = big 2700 MHz +12 steps, Ultra = 2900 MHz +16; 30-min stress 0 errors (2950 MHz was unstable)
     each; 8 mode switches under full load clean. 3000 needs ~900 mV loaded (+19, 919 mV
     idle) = above the 900 mV ceiling; not enabled. Kernel-driven boost (no pinning) still
     open for later.
