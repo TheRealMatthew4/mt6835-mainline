@@ -2,6 +2,10 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2027-01-01 (CPU overclocking on 7.4)
+- Turbo (2.7 GHz) and Ultra (2.9 GHz) passed their stress tests on Linux 7.4: 30 minutes with all cores busy, and 10 minutes with the GPU busy too while switching between all four modes. No wrong result, no crash. One phone. A long game on 7.4 is still to be tried.
+- Added the tests (`cpuoc/octest3.sh`, `octest4.sh`, `gpucheck.py`, `pyverify.py`) and their logs. They expect `cpustress`, `pyverify.py`, `gpucheck.py` and `scripts/vegas-gpu-stress.py` in `/root` on the phone, and its `vegas-gpu-turbo-ctl`. An unstable overclock can freeze or restart the phone.
+
 ## 2027-01-01 (a night asleep)
 - README: one whole night asleep on Linux 7.4 with cellular on: 57 % to 53 % in 10 hours 50 minutes (9:12 PM to 8:02 AM), about 0.4 % an hour, asleep 98.9 % of the time, in 21 sleeps with none failed, no restart and no kernel errors. One phone, one night, and the battery only reports whole percents.
 

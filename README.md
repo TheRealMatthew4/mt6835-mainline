@@ -34,7 +34,7 @@ This repository keeps the project status, and the workspace and notes from the o
 - **30 W fast charging:** experimental, tried with one charger.
 - **The fingerprint button** on the PIN pad for `sudo` and installing software.
 - **Headset microphone and headset buttons,** USB mice, and reading NFC tags.
-- **CPU overclocking on 7.4:** set up, but no stress test there yet.
+- **CPU overclocking on 7.4 in long games:** it passed the stress tests (see the table), but no long game has been played with it on 7.4, and it was not tested in hot surroundings or with CPU and GPU flat out without a break.
 - **CPU protection against heat** below the power-off temperature of 113.5 °C has not been measured.
 - **SIM settings:** real roaming, and an APN that needs a user name and password.
 
@@ -70,7 +70,7 @@ These work in both directions on Linux 7.4, tested with one phone on one carrier
 | Subsystem | Status | Notes |
 |---|---|---|
 | **SoC Core, Clocks, Pinctrl, EINT** | Working | 6× Cortex-A55 + 2× Cortex-A76, `clk-mt6835`, `pinctrl-mt6835` + 4-bank EINT, `cpufreq-hw`, LVTS thermal |
-| **CPU Overclocking** | Working on 6.19, not stress tested on 7.4 | **Turbo** (`2700 MHz`, `+12` steps) and **Ultra** (`2900 MHz`, `+16` steps) via MCUPM EEMSN IPI cmd 11 ([`mcupm-re/NOTES.md`](mcupm-re/NOTES.md)). Ultra passed 30 minutes of stress with no errors on one phone. `2950 MHz` passed a 10-minute test but then crashed programs in real use, so it is no longer used; optional in-kernel `schedutil` boost above LUT still open for later |
+| **CPU Overclocking** | Working on 6.19 and 7.4 | **Turbo** (`2700 MHz`, `+12` steps) and **Ultra** (`2900 MHz`, `+16` steps) via MCUPM EEMSN IPI cmd 11 ([`mcupm-re/NOTES.md`](mcupm-re/NOTES.md)). Ultra passed 30 minutes of stress with no errors on one phone on 6.19. On 7.4, the same phone passed 30 minutes with all cores busy (8 minutes Turbo, 10 minutes Ultra, then 91 switches between them; hottest 72 C) and 10 minutes with CPU and GPU busy and 74 switches between all four modes (hottest 79 C), lying on granite: no wrong result and no crash ([logs](cpuoc/results/), scripts `octest3.sh` and `octest4.sh` in [`cpuoc`](cpuoc/)). Above 82 C Ultra drops to the Turbo clock, and above 85 C to normal; neither happened in these tests. `2950 MHz` passed a 10-minute test but then crashed programs in real use, so it is no longer used; optional in-kernel `schedutil` boost above LUT still open for later |
 | **PMIC (`MT6377` over SPMI)** | Working | 48 regulators, RTC, power/volume keys, off-mode charging bootmode (`/sys/kernel/vegas_bootmode`) |
 | **Display, Touch & Backlight** | Working | `1080×2388 @ 120 Hz` `mt6835-ovl-kms` (`DSI-1`), `focaltech_ft8725` touch (cached FW re-upload), `aw99703-bl` |
 | **GPU (`Mali-G57 MC2`)** | Working | Upstream `panfrost` with MT6835 two-supply DVFS (`390..1700+ MHz`) |

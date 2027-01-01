@@ -1,0 +1,26 @@
+=== Fri Jan  1 08:41:20 EST 2027 7.4.0-vegas-wd+ #14 SMP PREEMPT Thu Dec 31 15:08:40 EST 2026 battery 40 %, 44 C, plan 600
+8:41:25 AM turbo: big=2699 MHz 875000 uV offset=12 guard=active
+8:41:26 AM   0m5s turbo big=2699 uv=875000 ll=1999 gpu=390 47C battery=40 switches=0
+8:41:58 AM   0m38s saver big=1399 uv=700000 ll=1199 gpu=700 56C battery=40 switches=4
+8:42:29 AM   1m8s normal big=2399 uv=787500 ll=1999 gpu=1100 64C battery=40 switches=8
+8:43:01 AM   1m41s normal big=2399 uv=787500 ll=1999 gpu=1100 66C battery=40 switches=12
+8:43:34 AM   2m13s ultra big=2899 uv=893750 ll=1999 gpu=1700 76C battery=39 switches=16
+8:44:06 AM   2m45s saver big=1399 uv=700000 ll=1199 gpu=700 59C battery=39 switches=20
+8:44:39 AM   3m19s ultra big=2899 uv=893750 ll=1999 gpu=1700 74C battery=39 switches=24
+8:45:09 AM   3m49s normal big=2399 uv=787500 ll=1999 gpu=1100 68C battery=39 switches=28
+8:45:42 AM   4m22s turbo big=2699 uv=868750 ll=1999 gpu=1500 74C battery=38 switches=32
+8:46:15 AM   4m54s saver big=1399 uv=700000 ll=1199 gpu=700 59C battery=38 switches=36
+8:46:47 AM   5m27s ultra big=2899 uv=893750 ll=1999 gpu=1700 77C battery=38 switches=40
+8:47:17 AM   5m57s ultra big=2899 uv=893750 ll=1999 gpu=1700 77C battery=37 switches=44
+8:47:51 AM   6m31s turbo big=2699 uv=868750 ll=1999 gpu=1500 73C battery=37 switches=48
+8:48:21 AM   7m1s turbo big=2699 uv=868750 ll=1999 gpu=1500 75C battery=37 switches=52
+8:48:54 AM   7m33s saver big=1399 uv=700000 ll=1199 gpu=700 61C battery=37 switches=56
+8:49:24 AM   8m4s normal big=2399 uv=787500 ll=1999 gpu=1100 67C battery=37 switches=60
+8:49:58 AM   8m37s normal big=2399 uv=787500 ll=1999 gpu=1100 69C battery=37 switches=64
+8:50:30 AM   9m10s ultra big=2899 uv=893750 ll=1999 gpu=1700 79C battery=37 switches=68
+8:51:03 AM   9m42s saver big=1399 uv=700000 ll=1199 gpu=700 61C battery=37 switches=72
+8:51:29 AM math: TOTAL iters=213251 errors=0 -> PASS
+8:51:29 AM py6: cpu6 iters=8379 errors=0 -> PASS | py7: cpu7 iters=8354 errors=0 -> PASS
+8:51:29 AM gpu: pictures=7938 wrong=0 faults=0 clocks seen={390: 1, 700: 142, 1100: 167, 1500: 217, 1700: 266} -> PASS
+8:51:29 AM switches=74 hottest=79C new dumps=0 kernel errors=0 battery 36 %
+8:51:34 AM === done: mode normal, big=1499 governor schedutil

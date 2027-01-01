@@ -1,0 +1,72 @@
+=== Fri Jan  1 08:09:33 EST 2027 7.4.0-vegas-wd+ #14 SMP PREEMPT Thu Dec 31 15:08:40 EST 2026 battery 51 %, 32 C, plan 15 15 25
+8:09:38 AM turbo: big=2699 MHz 875000 uV offset=12 guard=active
+8:09:38 AM   0m5s turbo big=2699 uv=856250 ll=1999 36C battery=51 switches=0
+8:10:11 AM   0m36s ultra big=2899 uv=881250 ll=1999 57C battery=51 switches=3
+8:10:35 AM math: TOTAL iters=24999 errors=0 -> PASS
+8:10:35 AM py6: cpu6 iters=987 errors=0 -> PASS | py7: cpu7 iters=986 errors=0 -> PASS
+8:10:35 AM switches=4 hottest=58C new dumps=0 kernel errors=0 battery 51 %
+8:10:40 AM === done: mode normal, big=2199 governor schedutil
+=== Fri Jan  1 08:10:48 EST 2027 7.4.0-vegas-wd+ #14 SMP PREEMPT Thu Dec 31 15:08:40 EST 2026 battery 51 %, 37 C, plan 480 600 720
+8:10:53 AM turbo: big=2699 MHz 875000 uV offset=12 guard=active
+8:10:54 AM   0m6s turbo big=2699 uv=856250 ll=1999 39C battery=51 switches=0
+8:11:26 AM   0m38s turbo big=2699 uv=856250 ll=1999 58C battery=50 switches=0
+8:11:58 AM   1m10s turbo big=2699 uv=856250 ll=1999 59C battery=50 switches=0
+8:12:28 AM   1m40s turbo big=2699 uv=856250 ll=1999 59C battery=50 switches=0
+8:13:00 AM   2m12s turbo big=2699 uv=856250 ll=1999 59C battery=50 switches=0
+8:13:30 AM   2m42s turbo big=2699 uv=856250 ll=1999 60C battery=49 switches=0
+8:14:02 AM   3m14s turbo big=2699 uv=862500 ll=1999 61C battery=49 switches=0
+8:14:32 AM   3m44s turbo big=2699 uv=862500 ll=1999 62C battery=49 switches=0
+8:15:04 AM   4m16s turbo big=2699 uv=862500 ll=1999 62C battery=49 switches=0
+8:15:36 AM   4m48s turbo big=2699 uv=862500 ll=1999 62C battery=49 switches=0
+8:16:06 AM   5m18s turbo big=2699 uv=862500 ll=1999 63C battery=49 switches=0
+8:16:38 AM   5m50s turbo big=2699 uv=862500 ll=1999 63C battery=49 switches=0
+8:17:08 AM   6m20s turbo big=2699 uv=862500 ll=1999 63C battery=49 switches=0
+8:17:38 AM   6m50s turbo big=2699 uv=862500 ll=1999 63C battery=48 switches=0
+8:18:10 AM   7m22s turbo big=2699 uv=862500 ll=1999 64C battery=48 switches=0
+8:18:42 AM   7m54s turbo big=2699 uv=862500 ll=1999 64C battery=48 switches=0
+8:19:13 AM   8m25s ultra big=2899 uv=887500 ll=1999 67C battery=48 switches=1
+8:19:43 AM   8m55s ultra big=2899 uv=887500 ll=1999 67C battery=47 switches=1
+8:20:15 AM   9m27s ultra big=2899 uv=887500 ll=1999 68C battery=47 switches=1
+8:20:47 AM   9m59s ultra big=2899 uv=887500 ll=1999 68C battery=47 switches=1
+8:21:17 AM   10m29s ultra big=2899 uv=887500 ll=1999 68C battery=47 switches=1
+8:21:47 AM   10m59s ultra big=2899 uv=887500 ll=1999 69C battery=47 switches=1
+8:22:19 AM   11m31s ultra big=2899 uv=887500 ll=1999 69C battery=47 switches=1
+8:22:49 AM   12m1s ultra big=2899 uv=887500 ll=1999 69C battery=47 switches=1
+8:23:21 AM   12m33s ultra big=2899 uv=887500 ll=1999 69C battery=46 switches=1
+8:23:51 AM   13m3s ultra big=2899 uv=887500 ll=1999 69C battery=46 switches=1
+8:24:23 AM   13m35s ultra big=2899 uv=887500 ll=1999 68C battery=46 switches=1
+8:24:55 AM   14m7s ultra big=2899 uv=887500 ll=1999 68C battery=46 switches=1
+8:25:25 AM   14m37s ultra big=2899 uv=887500 ll=1999 69C battery=45 switches=1
+8:25:55 AM   15m7s ultra big=2899 uv=887500 ll=1999 70C battery=45 switches=1
+8:26:25 AM   15m37s ultra big=2899 uv=887500 ll=1999 70C battery=45 switches=1
+8:26:55 AM   16m7s ultra big=2899 uv=887500 ll=1999 70C battery=45 switches=1
+8:27:25 AM   16m37s ultra big=2899 uv=887500 ll=1999 70C battery=45 switches=1
+8:27:55 AM   17m7s ultra big=2899 uv=887500 ll=1999 69C battery=45 switches=1
+8:28:27 AM   17m39s ultra big=2899 uv=887500 ll=1999 70C battery=45 switches=1
+8:29:00 AM   18m12s ultra big=2899 uv=887500 ll=1999 70C battery=45 switches=3
+8:29:33 AM   18m45s ultra big=2899 uv=887500 ll=1999 70C battery=44 switches=7
+8:30:06 AM   19m17s ultra big=2899 uv=887500 ll=1999 71C battery=44 switches=11
+8:30:36 AM   19m48s ultra big=2899 uv=887500 ll=1999 69C battery=44 switches=15
+8:31:10 AM   20m21s ultra big=2899 uv=887500 ll=1999 70C battery=44 switches=19
+8:31:43 AM   20m54s ultra big=2899 uv=887500 ll=1999 70C battery=43 switches=23
+8:32:13 AM   21m25s ultra big=2899 uv=887500 ll=1999 70C battery=43 switches=27
+8:32:46 AM   21m58s ultra big=2899 uv=887500 ll=1999 70C battery=43 switches=31
+8:33:19 AM   22m30s ultra big=2899 uv=887500 ll=1999 71C battery=43 switches=35
+8:33:49 AM   23m1s ultra big=2899 uv=887500 ll=1999 70C battery=43 switches=39
+8:34:22 AM   23m34s ultra big=2899 uv=887500 ll=1999 71C battery=43 switches=43
+8:34:53 AM   24m4s ultra big=2899 uv=887500 ll=1999 70C battery=43 switches=47
+8:35:25 AM   24m37s ultra big=2899 uv=887500 ll=1999 71C battery=42 switches=51
+8:35:58 AM   25m10s ultra big=2899 uv=887500 ll=1999 71C battery=42 switches=55
+8:36:28 AM   25m40s ultra big=2899 uv=887500 ll=1999 71C battery=42 switches=59
+8:37:01 AM   26m12s ultra big=2899 uv=887500 ll=1999 71C battery=42 switches=63
+8:37:33 AM   26m45s ultra big=2899 uv=887500 ll=1999 71C battery=41 switches=67
+8:38:06 AM   27m18s ultra big=2899 uv=887500 ll=1999 71C battery=41 switches=71
+8:38:37 AM   27m48s ultra big=2899 uv=887500 ll=1999 72C battery=41 switches=75
+8:39:10 AM   28m21s ultra big=2899 uv=887500 ll=1999 71C battery=41 switches=79
+8:39:42 AM   28m54s ultra big=2899 uv=887500 ll=1999 70C battery=40 switches=83
+8:40:15 AM   29m26s ultra big=2899 uv=887500 ll=1999 71C battery=40 switches=87
+8:40:45 AM   29m57s ultra big=2899 uv=887500 ll=1999 71C battery=40 switches=91
+8:40:57 AM math: TOTAL iters=819934 errors=0 -> PASS
+8:40:57 AM py6: cpu6 iters=32087 errors=0 -> PASS | py7: cpu7 iters=32629 errors=0 -> PASS
+8:40:57 AM switches=91 hottest=72C new dumps=0 kernel errors=0 battery 40 %
+8:41:02 AM === done: mode normal, big=699  governor schedutil
