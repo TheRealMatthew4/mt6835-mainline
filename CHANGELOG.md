@@ -2,6 +2,9 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2027-01-01 (a night asleep)
+- README: one whole night asleep on Linux 7.4 with cellular on: 57 % to 53 % in 10 hours 50 minutes (9:12 PM to 8:02 AM), about 0.4 % an hour, asleep 98.9 % of the time, in 21 sleeps with none failed, no restart and no kernel errors. One phone, one night, and the battery only reports whole percents.
+
 ## 2026-12-31 (CPU overclocking)
 - Corrected the speeds: Turbo is 2.7 GHz and Ultra 2.9 GHz. The README still named 2.9 and 2.95 GHz, and 2.95 GHz was unstable. Not stress tested on 7.4 yet.
 
