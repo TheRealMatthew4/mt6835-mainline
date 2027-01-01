@@ -2,6 +2,9 @@
 
 Development has moved to Linux 7.4: https://github.com/TheRealMatthew4/mt6835-linux-7.4
 
+## 2026-12-31 (eSIM and camera)
+- README: the open list now says what works with eSIMs, and that the camera has no autofocus on 7.4.
+
 ## 2026-12-31 (status)
 - README: the top now lists what works on Linux 7.4 and credits Haipeng Lin's MT6835 port. A new list says what is broken, unproven or missing. For a short time today the README called the phone fully functional; that was too strong.
 - Added the fingerprint reader and emergency alerts to the table.

@@ -34,9 +34,11 @@ This repository keeps the project status, and the workspace and notes from the o
 - **The fingerprint button** on the PIN pad for `sudo` and installing software.
 - **Headset microphone and headset buttons,** USB mice, and reading NFC tags.
 - **CPU protection against heat** below the power-off temperature of 113.5 °C has not been measured.
+- **SIM settings:** real roaming, and an APN that needs a user name and password.
 
 **Missing**
-- Calls and data on an eSIM on 7.4
+- Calls, texts and data on an eSIM on 7.4. Adding, switching and removing eSIMs works. A travel eSIM joined a network and got an address, but no data came back, on Android on the same phone either; cause unknown
+- Camera autofocus on 7.4: close things, such as QR codes, are blurry
 - Wi-Fi calling
 - Visual voicemail
 
